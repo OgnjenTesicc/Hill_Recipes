@@ -9,6 +9,7 @@ const routes: Routes = [
   { path: 'recipe-types', component: AdminListPage, data: { resource: 'recipe-types' } },
   { path: 'ingredient-categories', component: AdminListPage, data: { resource: 'ingredient-categories' } },
   { path: 'allergens', component: AdminListPage, data: { resource: 'allergens' } },
+  { path: 'ingredients', component: AdminListPage, data: { resource: 'ingredients' } },
 ];
 
 @NgModule({

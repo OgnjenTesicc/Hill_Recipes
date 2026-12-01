@@ -1,8 +1,9 @@
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import { AdminApiService } from './admin-api';
 import {
   AdminAllergen,
+  AdminIngredient,
   IngredientCategory,
   RecipeType,
 } from './admin-models';
@@ -124,9 +125,110 @@ export const ALLERGENS: AdminResource<AdminAllergen> = {
   deleteMessage: row => `Da li sigurno želite da obrišete alergen „${row.name}“?`,
 };
 
+const DEFAULT_COLOR = '#b23a1c';
+
+export const INGREDIENTS: AdminResource<AdminIngredient> = {
+  path: 'ingredients',
+  title: 'Namirnice',
+  intro: 'Namirnice se koriste u receptima, evidenciji, listama za kupovinu i pretrazi.',
+  addLabel: 'Dodaj namirnicu',
+  addTitle: 'Nova namirnica',
+  editTitle: 'Izmena namirnice',
+  searchLabel: 'Pretraga namirnica',
+  defaultSort: 'name',
+  columns: [
+    {
+      key: 'name',
+      label: 'Naziv',
+      sortKey: 'name',
+      value: row => row.name,
+      color: row => (row.type === 'BRANDED' ? row.textColor : null),
+    },
+    { key: 'category', label: 'Kategorija', sortKey: 'category.name', value: row => row.categoryName },
+    { key: 'unit', label: 'Merna jedinica', sortKey: 'unit', value: row => row.unit },
+    {
+      key: 'type',
+      label: 'Tip',
+      sortKey: 'type',
+      value: row => (row.type === 'BRANDED' ? 'Brendirana' : 'Generička'),
+    },
+    {
+      key: 'allergens',
+      label: 'Alergeni',
+      value: () => '',
+      chips: row => row.allergens.map(allergen => allergen.name),
+    },
+  ],
+  fields: [
+    { key: 'name', label: 'Naziv', kind: 'text', required: true, maxLength: 100 },
+    {
+      key: 'categoryId',
+      label: 'Kategorija',
+      kind: 'select',
+      required: true,
+      loadOptions: api =>
+        api
+          .list<IngredientCategory>('ingredient-categories')
+          .pipe(map(categories => categories.map(c => ({ value: c.id, label: c.name })))),
+    },
+    {
+      key: 'unit',
+      label: 'Merna jedinica',
+      kind: 'text',
+      required: true,
+      maxLength: 30,
+      hint: 'Na primer g, kg, ml, l, kom',
+    },
+    {
+      key: 'type',
+      label: 'Tip',
+      kind: 'select',
+      required: true,
+      options: [
+        { value: 'GENERIC', label: 'Generička' },
+        { value: 'BRANDED', label: 'Brendirana' },
+      ],
+    },
+    {
+      key: 'textColor',
+      label: 'Boja teksta brendirane namirnice',
+      kind: 'color',
+      visibleWhen: values => values['type'] === 'BRANDED',
+    },
+    {
+      key: 'allergenIds',
+      label: 'Alergeni',
+      kind: 'multiselect',
+      loadOptions: api =>
+        api
+          .list<AdminAllergen>('allergens')
+          .pipe(map(allergens => allergens.map(a => ({ value: a.id, label: a.name })))),
+    },
+  ],
+  emptyForm: { name: '', categoryId: null, unit: '', type: 'GENERIC', textColor: DEFAULT_COLOR, allergenIds: [] },
+  toForm: row => ({
+    name: row.name,
+    categoryId: row.categoryId,
+    unit: row.unit,
+    type: row.type,
+    textColor: row.textColor ?? DEFAULT_COLOR,
+    allergenIds: row.allergens.map(allergen => allergen.id),
+  }),
+  toRequest: values => ({
+    name: text(values['name']),
+    categoryId: values['categoryId'],
+    unit: text(values['unit']),
+    type: values['type'],
+    textColor: values['type'] === 'BRANDED' ? values['textColor'] : null,
+    allergenIds: Array.isArray(values['allergenIds']) ? values['allergenIds'] : [],
+  }),
+  deleteMessage: row => `Da li sigurno želite da obrišete namirnicu „${row.name}“?`,
+};
+
 // The page is configured only by the "resource" value of its route.
 export const ADMIN_RESOURCES: Record<string, AdminResource<{ id: number }>> = {
   'recipe-types': RECIPE_TYPES as AdminResource<{ id: number }>,
   'ingredient-categories': INGREDIENT_CATEGORIES as AdminResource<{ id: number }>,
   allergens: ALLERGENS as AdminResource<{ id: number }>,
+  ingredients: INGREDIENTS as AdminResource<{ id: number }>,
 };
