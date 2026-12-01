@@ -2,14 +2,22 @@ package backend.controller;
 
 import java.security.Principal;
 
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.multipart.MultipartFile;
 import backend.dto.ProfileResponse;
+import backend.dto.UpdateProfileRequest;
 import backend.service.ProfileService;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -35,5 +43,33 @@ public class ProfileController {
 
         return ResponseEntity.ok(
                 profileService.getProfile(username));
+    }
+
+    @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProfileResponse> updateProfile(
+            Principal principal,
+            @Valid @ModelAttribute UpdateProfileRequest request,
+            @RequestParam(value = "image", required = false)
+            MultipartFile image) {
+
+        return ResponseEntity.ok(
+                profileService.updateProfile(
+                        principal.getName(), request, image));
+    }
+
+    @GetMapping("/{username}/image")
+    public ResponseEntity<Resource> getProfileImage(
+            @PathVariable("username") String username) {
+
+        Resource image = profileService.getProfileImage(username);
+
+        MediaType contentType = image.getFilename().endsWith(".png")
+                ? MediaType.IMAGE_PNG
+                : MediaType.IMAGE_JPEG;
+
+        return ResponseEntity.ok()
+                .contentType(contentType)
+                .cacheControl(CacheControl.noStore())
+                .body(image);
     }
 }
