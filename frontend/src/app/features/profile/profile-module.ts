@@ -3,13 +3,10 @@ import { CommonModule } from '@angular/common';
 
 import { ProfileRoutingModule } from './profile-routing-module';
 import { SharedModule } from '../../shared/shared-module';
+import { ProfilePage } from './profile-page/profile-page';
 
 @NgModule({
-  declarations: [],
-  imports: [
-    CommonModule,
-    ProfileRoutingModule,
-    SharedModule
-  ],
+  declarations: [ProfilePage],
+  imports: [CommonModule, ProfileRoutingModule, SharedModule],
 })
 export class ProfileModule {}
