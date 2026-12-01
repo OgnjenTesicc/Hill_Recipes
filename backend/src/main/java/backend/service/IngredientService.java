@@ -59,7 +59,7 @@ public class IngredientService {
         String name = request.name().trim();
 
         if (ingredientRepository.existsByNameIgnoreCase(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ingredient already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Namirnica sa tim nazivom već postoji");
         }
 
         Ingredient ingredient = new Ingredient();
@@ -74,7 +74,7 @@ public class IngredientService {
         String name = request.name().trim();
 
         if (ingredientRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ingredient already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Namirnica sa tim nazivom već postoji");
         }
 
         apply(ingredient, name, request);
@@ -93,14 +93,14 @@ public class IngredientService {
 
     private void apply(Ingredient ingredient, String name, IngredientRequest request) {
         IngredientCategory category = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category does not exist"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Izabrana kategorija ne postoji"));
 
         Set<Allergen> allergens = new HashSet<>();
         if (request.allergenIds() != null && !request.allergenIds().isEmpty()) {
             allergens.addAll(allergenRepository.findAllById(request.allergenIds()));
 
             if (allergens.size() != request.allergenIds().size()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Allergen does not exist");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Izabrani alergen ne postoji");
             }
         }
 
@@ -116,6 +116,6 @@ public class IngredientService {
 
     private Ingredient find(Long id) {
         return ingredientRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Namirnica nije pronađena"));
     }
 }

@@ -9,10 +9,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record IngredientRequest(
-        @NotBlank(message = "Name is required") @Size(max = 100, message = "Name is too long") String name,
-        @NotNull(message = "Category is required") Long categoryId,
-        @NotBlank(message = "Unit is required") @Size(max = 30, message = "Unit is too long") String unit,
-        @NotNull(message = "Type is required") IngredientType type,
-        @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Colour must look like #aabbcc") String textColor,
+        @NotBlank(message = "Naziv je obavezan") @Size(max = 100, message = "Naziv je predugačak") String name,
+        @NotNull(message = "Kategorija je obavezna") Long categoryId,
+        @NotBlank(message = "Merna jedinica je obavezna") @Size(max = 30, message = "Merna jedinica je predugačka") String unit,
+        @NotNull(message = "Tip je obavezan") IngredientType type,
+        @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Boja mora biti u obliku #aabbcc") String textColor,
         Set<Long> allergenIds) {
 }

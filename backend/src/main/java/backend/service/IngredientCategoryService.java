@@ -52,7 +52,7 @@ public class IngredientCategoryService {
         String name = request.name().trim();
 
         if (categoryRepository.existsByNameIgnoreCase(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Category already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Kategorija sa tim nazivom već postoji");
         }
 
         IngredientCategory category = new IngredientCategory();
@@ -67,7 +67,7 @@ public class IngredientCategoryService {
         String name = request.name().trim();
 
         if (categoryRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Category already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Kategorija sa tim nazivom već postoji");
         }
 
         category.setName(name);
@@ -82,7 +82,7 @@ public class IngredientCategoryService {
         long used = ingredientRepository.countByCategoryId(id);
         if (used > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Category is used by " + used + " ingredient(s)");
+                    "Kategorija se koristi u namirnicama (" + used + ") i ne može da se obriše");
         }
 
         categoryRepository.delete(category);
@@ -90,6 +90,6 @@ public class IngredientCategoryService {
 
     private IngredientCategory find(Long id) {
         return categoryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Kategorija nije pronađena"));
     }
 }

@@ -4,6 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record AllergenRequest(
-        @NotBlank(message = "Name is required") @Size(max = 100, message = "Name is too long") String name,
-        @Size(max = 500, message = "Description is too long") String description) {
+        @NotBlank(message = "Naziv je obavezan") @Size(max = 100, message = "Naziv je predugačak") String name,
+        @Size(max = 500, message = "Opis je predugačak") String description) {
 }

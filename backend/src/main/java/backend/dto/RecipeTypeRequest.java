@@ -6,6 +6,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record RecipeTypeRequest(
-        @NotNull(message = "Kind is required") RecipeTypeKind kind,
-        @NotBlank(message = "Name is required") @Size(max = 100, message = "Name is too long") String name) {
+        @NotNull(message = "Vrsta je obavezna") RecipeTypeKind kind,
+        @NotBlank(message = "Naziv je obavezan") @Size(max = 100, message = "Naziv je predugačak") String name) {
 }
