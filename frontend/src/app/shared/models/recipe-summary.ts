@@ -8,3 +8,13 @@ export interface RecipeSummary extends Recipe {
   ratingCount: number;
   createdAt: string;
 }
+
+export interface PreparableRecipe {
+  recipe: RecipeSummary;
+  missingIngredients: number;
+}
+
+export interface PreparableRecipes {
+  pantryEmpty: boolean;
+  recipes: PreparableRecipe[];
+}
