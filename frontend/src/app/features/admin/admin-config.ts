@@ -1,6 +1,9 @@
 import { Observable } from 'rxjs';
 
 import { AdminApiService } from './admin-api';
+import {
+  RecipeType,
+} from './admin-models';
 
 export interface ColumnDef<T> {
   key: string;
@@ -54,6 +57,32 @@ export interface AdminResource<T extends { id: number }> {
   deleteMessage: (row: T) => string;
 }
 
+const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+
+export const RECIPE_TYPES: AdminResource<RecipeType> = {
+  path: 'recipe-types',
+  title: 'Tipovi recepata',
+  intro: 'Tipovi obroka, jela i ishrane koje korisnici biraju u receptima.',
+  addLabel: 'Dodaj tip',
+  addTitle: 'Novi tip',
+  editTitle: 'Izmena tipa',
+  searchLabel: 'Pretraga tipova',
+  defaultSort: 'name',
+  groups: [
+    { value: 'MEAL', label: 'Tipovi obroka' },
+    { value: 'DISH', label: 'Tipovi jela' },
+    { value: 'DIET', label: 'Tipovi ishrane' },
+  ],
+  groupParam: 'kind',
+  columns: [{ key: 'name', label: 'Naziv', sortKey: 'name', value: row => row.name }],
+  fields: [{ key: 'name', label: 'Naziv', kind: 'text', required: true, maxLength: 100 }],
+  emptyForm: { name: '' },
+  toForm: row => ({ name: row.name }),
+  toRequest: (values, group) => ({ kind: group, name: text(values['name']) }),
+  deleteMessage: row => `Da li sigurno želite da obrišete tip „${row.name}“?`,
+};
+
 // The page is configured only by the "resource" value of its route.
 export const ADMIN_RESOURCES: Record<string, AdminResource<{ id: number }>> = {
+  'recipe-types': RECIPE_TYPES as AdminResource<{ id: number }>,
 };

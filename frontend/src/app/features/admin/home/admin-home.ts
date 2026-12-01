@@ -15,5 +15,6 @@ interface AdminLink {
 })
 export class AdminHome {
   readonly links: AdminLink[] = [
+    { path: 'recipe-types', title: 'Tipovi recepata', description: 'Tipovi obroka, jela i ishrane.' },
   ];
 }
