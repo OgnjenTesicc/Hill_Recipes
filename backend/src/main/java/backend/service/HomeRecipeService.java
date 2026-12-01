@@ -7,12 +7,14 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
+import backend.dto.PreparableRecipeResponse;
+import backend.dto.PreparableRecipesResponse;
 import backend.dto.RecipeSummaryResponse;
 
 /**
- * Home screen recipes (S2-7b).
+ * Home screen recipes (S2-7b, S2-7c).
  *
- * Recipes, and ratings do not exist yet, so this
+ * Recipes, ratings and the user's ingredient inventory do not exist yet, so this
  * service works on in-memory TEST DATA. When the real entities arrive, only the
  * data source below needs to change; controller, DTOs and the client stay the same.
  */
@@ -20,10 +22,16 @@ import backend.dto.RecipeSummaryResponse;
 public class HomeRecipeService {
 
     static final int LIMIT = 4;
+    static final int PREPARABLE_LIMIT = 6;
+    static final int MAX_MISSING = 2;
 
     /** Test recipe: summary data plus the ingredient names it needs. */
     record TestRecipe(RecipeSummaryResponse summary, Set<String> ingredients) {
     }
+
+    /** Test inventory used for every regular user. Administrators get an empty one. */
+    static final Set<String> TEST_PANTRY = Set.of(
+            "Jaja", "Mleko", "Brašno", "So", "Sir", "Paradajz", "Ulje", "Pasta", "Slanina");
 
     private final List<TestRecipe> recipes;
 
@@ -67,6 +75,29 @@ public class HomeRecipeService {
                         .thenComparing(Comparator.comparingInt(RecipeSummaryResponse::ratingCount).reversed()))
                 .limit(LIMIT)
                 .toList();
+    }
+
+    public PreparableRecipesResponse getPreparable(boolean administrator) {
+        // TODO: read the real ingredient inventory of the logged-in user when it exists.
+        Set<String> pantry = administrator ? Set.of() : TEST_PANTRY;
+
+        if (pantry.isEmpty()) {
+            return new PreparableRecipesResponse(true, List.of());
+        }
+
+        List<PreparableRecipeResponse> preparable = recipes.stream()
+                .map(recipe -> new PreparableRecipeResponse(recipe.summary(), missing(recipe, pantry)))
+                .filter(item -> item.missingIngredients() <= MAX_MISSING)
+                .sorted(Comparator.comparingInt(PreparableRecipeResponse::missingIngredients)
+                        .thenComparing(item -> item.recipe().createdAt(), Comparator.reverseOrder()))
+                .limit(PREPARABLE_LIMIT)
+                .toList();
+
+        return new PreparableRecipesResponse(false, preparable);
+    }
+
+    private static int missing(TestRecipe recipe, Set<String> pantry) {
+        return (int) recipe.ingredients().stream().filter(name -> !pantry.contains(name)).count();
     }
 
     private static TestRecipe recipe(long id, String title, String description, int minutes, int servings,
