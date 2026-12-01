@@ -91,25 +91,6 @@ export class AuthService {
     return expiry === undefined || expiry * 1000 > Date.now();
   }
 
-  /** Returns the "role" claim of the token (USER or ADMIN), null if there is none. */
-  getRole(): string | null {
-    const token = this.getToken();
-    if (!token) {
-      return null;
-    }
-    try {
-      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const role = JSON.parse(atob(payload)).role;
-      return typeof role === 'string' ? role : null;
-    } catch {
-      return null;
-    }
-  }
-
-  isAdmin(): boolean {
-    return this.isLoggedIn() && this.getRole() === 'ADMIN';
-  }
-
   private saveToken(token: string): void {
     try {
       localStorage.setItem(TOKEN_KEY, token);
