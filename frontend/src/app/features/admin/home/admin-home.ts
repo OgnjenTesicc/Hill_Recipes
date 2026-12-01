@@ -17,5 +17,6 @@ export class AdminHome {
   readonly links: AdminLink[] = [
     { path: 'recipe-types', title: 'Tipovi recepata', description: 'Tipovi obroka, jela i ishrane.' },
     { path: 'ingredient-categories', title: 'Kategorije namirnica', description: 'Grupe u koje se razvrstavaju namirnice.' },
+    { path: 'allergens', title: 'Alergeni', description: 'Lista alergena i njihovi opisi.' },
   ];
 }

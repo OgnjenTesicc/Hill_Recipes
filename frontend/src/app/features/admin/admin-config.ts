@@ -2,6 +2,7 @@ import { Observable } from 'rxjs';
 
 import { AdminApiService } from './admin-api';
 import {
+  AdminAllergen,
   IngredientCategory,
   RecipeType,
 } from './admin-models';
@@ -100,8 +101,32 @@ export const INGREDIENT_CATEGORIES: AdminResource<IngredientCategory> = {
   deleteMessage: row => `Da li sigurno želite da obrišete kategoriju „${row.name}“?`,
 };
 
+export const ALLERGENS: AdminResource<AdminAllergen> = {
+  path: 'allergens',
+  title: 'Alergeni',
+  intro: 'Alergeni se povezuju sa namirnicama, a recepti ih prikazuju automatski.',
+  addLabel: 'Dodaj alergen',
+  addTitle: 'Novi alergen',
+  editTitle: 'Izmena alergena',
+  searchLabel: 'Pretraga alergena',
+  defaultSort: 'name',
+  columns: [
+    { key: 'name', label: 'Naziv', sortKey: 'name', value: row => row.name },
+    { key: 'description', label: 'Opis', sortKey: 'description', value: row => row.description ?? '' },
+  ],
+  fields: [
+    { key: 'name', label: 'Naziv', kind: 'text', required: true, maxLength: 100 },
+    { key: 'description', label: 'Opis', kind: 'textarea', maxLength: 500 },
+  ],
+  emptyForm: { name: '', description: '' },
+  toForm: row => ({ name: row.name, description: row.description ?? '' }),
+  toRequest: values => ({ name: text(values['name']), description: text(values['description']) || null }),
+  deleteMessage: row => `Da li sigurno želite da obrišete alergen „${row.name}“?`,
+};
+
 // The page is configured only by the "resource" value of its route.
 export const ADMIN_RESOURCES: Record<string, AdminResource<{ id: number }>> = {
   'recipe-types': RECIPE_TYPES as AdminResource<{ id: number }>,
   'ingredient-categories': INGREDIENT_CATEGORIES as AdminResource<{ id: number }>,
+  allergens: ALLERGENS as AdminResource<{ id: number }>,
 };
