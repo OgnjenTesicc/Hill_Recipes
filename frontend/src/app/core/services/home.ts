@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { API_URL } from '../api';
-import { RecipeSummary } from '../../shared/models/recipe-summary';
+import { PreparableRecipes, RecipeSummary } from '../../shared/models/recipe-summary';
 
 @Service()
 export class HomeService {
@@ -15,5 +15,9 @@ export class HomeService {
 
   getPopular(): Observable<RecipeSummary[]> {
     return this.http.get<RecipeSummary[]>(`${API_URL}/home/popular`);
+  }
+
+  getPreparable(): Observable<PreparableRecipes> {
+    return this.http.get<PreparableRecipes>(`${API_URL}/home/preparable`);
   }
 }

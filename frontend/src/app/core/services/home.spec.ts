@@ -30,4 +30,14 @@ describe('HomeService', () => {
     service.getPopular().subscribe(recipes => expect(recipes).toEqual([]));
     httpMock.expectOne(`${API_URL}/home/popular`).flush([]);
   });
+
+  it('loads the recipes the user can prepare', () => {
+    service.getPreparable().subscribe(result => {
+      expect(result.pantryEmpty).toBe(true);
+      expect(result.recipes).toEqual([]);
+    });
+    httpMock
+      .expectOne(`${API_URL}/home/preparable`)
+      .flush({ pantryEmpty: true, recipes: [] });
+  });
 });
