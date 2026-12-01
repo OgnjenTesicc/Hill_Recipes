@@ -1,0 +1,89 @@
+.admin-table {
+  width: 100%;
+  padding: 20px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+}
+
+.search-field {
+  width: 100%;
+  max-width: 400px;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+th {
+  color: var(--app-primary);
+  font-weight: 700;
+}
+
+td,
+th {
+  padding: 12px 16px;
+}
+
+.actions-header,
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.danger {
+  color: var(--app-error);
+}
+
+.branded {
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fbe9d6;
+  color: var(--app-primary-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.muted,
+.status-message {
+  color: var(--app-muted);
+}
+
+.status-message {
+  margin: 16px 0 0;
+  text-align: center;
+}
+
+.error-message {
+  color: var(--app-error);
+}
+
+@media (max-width: 600px) {
+  .admin-table {
+    padding: 12px;
+  }
+
+  mat-paginator {
+    padding: 8px 0;
+  }
+
+  ::ng-deep .mat-mdc-paginator-container {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 12px;
+  }
+}

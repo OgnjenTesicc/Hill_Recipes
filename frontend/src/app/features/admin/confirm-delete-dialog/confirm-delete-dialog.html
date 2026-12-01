@@ -1,0 +1,8 @@
+<h2 mat-dialog-title>Brisanje</h2>
+
+<mat-dialog-content>{{ data.message }}</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">Otkaži</button>
+  <button mat-flat-button type="button" color="warn" (click)="confirm()">Obriši</button>
+</mat-dialog-actions>
