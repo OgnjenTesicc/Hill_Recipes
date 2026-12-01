@@ -86,6 +86,53 @@
   left: -9999px;
 }
 
+.home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.section-link {
+  color: var(--app-primary);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.section-note {
+  color: var(--app-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 20px;
+}
+
+.status-message {
+  margin: 0;
+  color: var(--app-muted);
+}
+
+.error-message {
+  margin: 0;
+  color: var(--app-error);
+}
+
 @media (max-width: 720px) {
   .home-page {
     padding: 24px 16px 48px;
