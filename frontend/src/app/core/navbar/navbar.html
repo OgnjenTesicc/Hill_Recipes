@@ -1,0 +1,24 @@
+<nav class="navbar" aria-label="Glavna navigacija">
+  <a class="navbar-brand" routerLink="/home">
+    <img src="logo.svg" alt="" width="32" height="32" />
+    <span>Hill Recipes</span>
+  </a>
+
+  <ul class="navbar-links">
+    <li><a routerLink="/home" routerLinkActive="active">Početna</a></li>
+    <li><a routerLink="/search" routerLinkActive="active">Pretraga</a></li>
+    <li><a routerLink="/recipes" routerLinkActive="active">Recepti</a></li>
+    <li><a routerLink="/ingredients" routerLinkActive="active">Namirnice</a></li>
+    <li><a routerLink="/shopping-lists" routerLinkActive="active">Liste za kupovinu</a></li>
+    <li><a routerLink="/map" routerLinkActive="active">Mapa</a></li>
+    <li><a routerLink="/notifications" routerLinkActive="active">Obaveštenja</a></li>
+  </ul>
+
+  <div class="navbar-actions">
+    @if (auth.isAdmin()) {
+      <a class="navbar-admin" routerLink="/admin" routerLinkActive="active">Admin</a>
+    }
+    <a routerLink="/profile" routerLinkActive="active">Profil</a>
+    <button type="button" class="navbar-logout" (click)="logout()">Odjava</button>
+  </div>
+</nav>

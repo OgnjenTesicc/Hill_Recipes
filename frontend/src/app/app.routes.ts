@@ -15,6 +15,12 @@ export const routes: Routes = [
       import('./features/auth/auth-module').then(m => m.AuthModule)
   },
   {
+    path: 'home',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./features/home/home-module').then(m => m.HomeModule)
+  },
+  {
     path: 'profile',
     canActivate: [authGuard],
     loadChildren: () =>
@@ -62,11 +68,11 @@ export const routes: Routes = [
   },
   {
     path: '',
-    redirectTo: 'auth',
+    redirectTo: 'home',
     pathMatch: 'full'
   },
   {
     path: '**',
-    redirectTo: 'auth'
+    redirectTo: 'home'
   }
 ];

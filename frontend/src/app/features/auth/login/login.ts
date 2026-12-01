@@ -66,7 +66,7 @@ export class Login {
   private targetUrl(): string {
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     const isLocal = !!returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//');
-    return isLocal ? returnUrl : '/search';
+    return isLocal ? returnUrl : '/home';
   }
 
   private fallbackMessage(error: unknown): string {

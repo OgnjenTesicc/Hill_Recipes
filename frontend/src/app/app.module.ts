@@ -6,6 +6,7 @@ import { AppRoutingModule } from './app-routing.module';
 import { CoreModule } from './core/core-module';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './core/interceptors/auth-interceptor';
+import { Navbar } from './core/navbar/navbar';
 
 @NgModule({
   declarations: [
@@ -14,7 +15,8 @@ import { authInterceptor } from './core/interceptors/auth-interceptor';
   imports: [
     BrowserModule,
     AppRoutingModule,
-    CoreModule
+    CoreModule,
+    Navbar
   ],
   providers: [
     provideHttpClient(withInterceptors([authInterceptor]))
