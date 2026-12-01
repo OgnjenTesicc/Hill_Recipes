@@ -1,39 +1,101 @@
 .home-page {
-  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 40px 32px 64px;
 }
 
-.home-page h1 {
-  margin: 0 0 24px;
-  color: var(--app-primary);
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 48px;
+  border-radius: 28px;
+  background-color: var(--app-primary);
+  color: var(--app-background);
+}
+
+.hero-text {
+  display: flex;
+  flex: 1 1 420px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero h1 {
+  margin: 0;
   font-family: var(--app-font-display);
-}
-
-.home-section {
-  margin-bottom: 40px;
-}
-
-.home-section h2 {
-  margin: 0 0 16px;
-  font-family: var(--app-font-display);
-}
-
-.recipe-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 20px;
-}
-
-.status-message {
-  color: var(--app-muted);
-}
-
-.error-message {
-  color: var(--app-error);
-}
-
-.empty-pantry a {
-  color: var(--app-primary);
+  font-size: 44px;
   font-weight: 700;
+  line-height: 1.1;
+}
+
+.hero p {
+  margin: 0;
+  color: #fbe3d6;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.hero-search {
+  display: flex;
+  flex: 1 1 420px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero-search input {
+  flex: 1 1 240px;
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 16px 'Nunito', sans-serif;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 22px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font: 800 16px 'Nunito', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-accent {
+  background-color: var(--app-accent);
+  color: var(--app-text);
+}
+
+.btn-outline {
+  border-color: var(--app-background);
+  background: transparent;
+  color: var(--app-background);
+}
+
+.visually-hidden {
+  position: absolute;
+  left: -9999px;
+}
+
+@media (max-width: 720px) {
+  .home-page {
+    padding: 24px 16px 48px;
+  }
+
+  .hero {
+    padding: 28px 20px;
+  }
+
+  .hero h1 {
+    font-size: 32px;
+  }
 }

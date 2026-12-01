@@ -65,6 +65,15 @@ export class AuthService {
     return typeof role === 'string' ? role : null;
   }
 
+  getUsername(): string | null {
+    const token = this.getToken();
+    if (!token) {
+      return null;
+    }
+    const subject = this.readPayload(token)?.['sub'];
+    return typeof subject === 'string' ? subject : null;
+  }
+
   isAdmin(): boolean {
     return this.isLoggedIn() && this.getRole() === 'ADMIN';
   }

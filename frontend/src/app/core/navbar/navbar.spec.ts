@@ -4,9 +4,9 @@ import { provideRouter, Router } from '@angular/router';
 
 import { Navbar } from './navbar';
 
-function setToken(role: string): void {
+function setToken(role: string, sub = 'marija'): void {
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  localStorage.setItem('token', `header.${btoa(JSON.stringify({ role, exp }))}.signature`);
+  localStorage.setItem('token', `header.${btoa(JSON.stringify({ role, sub, exp }))}.signature`);
 }
 
 describe('Navbar', () => {
@@ -26,10 +26,19 @@ describe('Navbar', () => {
     }).compileComponents();
   });
 
+  it('shows the main navigation items from the design', async () => {
+    setToken('USER');
+    const el = await create();
+    const text = el.querySelector('.navbar-links')?.textContent ?? '';
+    for (const item of ['Početna', 'Recepti', 'Mapa', 'Moje namirnice', 'Liste za kupovinu']) {
+      expect(text).toContain(item);
+    }
+  });
+
   it('hides the Admin item from regular users', async () => {
     setToken('USER');
     const el = await create();
-    expect(el.textContent).not.toContain('Admin');
+    expect(el.querySelector('a.navbar-admin')).toBeNull();
   });
 
   it('shows the Admin item to administrators and links to /admin', async () => {
@@ -38,6 +47,12 @@ describe('Navbar', () => {
     const link = el.querySelector('a.navbar-admin');
     expect(link?.textContent).toContain('Admin');
     expect(link?.getAttribute('href')).toBe('/admin');
+  });
+
+  it('shows the user initials in the profile avatar', async () => {
+    setToken('USER', 'marija');
+    const el = await create();
+    expect(el.querySelector('.navbar-avatar')?.textContent?.trim()).toBe('MA');
   });
 
   it('logs out and goes to the login page', async () => {

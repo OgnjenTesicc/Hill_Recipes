@@ -1,3 +1,17 @@
 <main class="home-page">
-  <h1>Dobro došli u Hill Recipes</h1>
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Šta danas kuvamo?</h1>
+      <p>
+        Pretražite recepte ili pogledajte šta možete da skuvate od namirnica koje već imate.
+      </p>
+    </div>
+
+    <form class="hero-search" (submit)="$event.preventDefault(); search(q.value)">
+      <label for="home-search" class="visually-hidden">Pretraga</label>
+      <input #q id="home-search" type="search" placeholder="Naziv recepta ili sastojak" />
+      <button type="submit" class="btn btn-accent">Pretraži</button>
+      <a class="btn btn-outline" routerLink="/search/ingredients">Šta imam kod kuće?</a>
+    </form>
+  </section>
 </main>
