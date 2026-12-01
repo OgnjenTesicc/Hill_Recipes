@@ -56,6 +56,32 @@ export class AuthService {
     }
   }
 
+  getRole(): string | null {
+    const token = this.getToken();
+    if (!token) {
+      return null;
+    }
+    const role = this.readPayload(token)?.['role'];
+    return typeof role === 'string' ? role : null;
+  }
+
+  getUsername(): string | null {
+    const token = this.getToken();
+    if (!token) {
+      return null;
+    }
+    const subject = this.readPayload(token)?.['sub'];
+    return typeof subject === 'string' ? subject : null;
+  }
+
+  isAdmin(): boolean {
+    return this.isLoggedIn() && this.getRole() === 'ADMIN';
+  }
+
+  logout(): void {
+    this.clearToken();
+  }
+
   isLoggedIn(): boolean {
     const token = this.getToken();
     if (!token) {
@@ -75,12 +101,20 @@ export class AuthService {
 
   // Returns the "exp" claim in seconds, undefined if the token has none.
   private readExpiry(token: string): number | undefined {
+    const payload = this.readPayload(token);
+    if (payload === null) {
+      return 0;
+    }
+    const exp = payload['exp'];
+    return typeof exp === 'number' ? exp : undefined;
+  }
+
+  private readPayload(token: string): Record<string, unknown> | null {
     try {
       const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const exp = JSON.parse(atob(payload)).exp;
-      return typeof exp === 'number' ? exp : undefined;
+      return JSON.parse(atob(payload));
     } catch {
-      return 0;
+      return null;
     }
   }
 }
