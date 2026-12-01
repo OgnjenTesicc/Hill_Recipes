@@ -51,7 +51,7 @@ public class AllergenService {
         String name = request.name().trim();
 
         if (allergenRepository.existsByNameIgnoreCase(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Allergen already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Alergen sa tim nazivom već postoji");
         }
 
         Allergen allergen = new Allergen();
@@ -67,7 +67,7 @@ public class AllergenService {
         String name = request.name().trim();
 
         if (allergenRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Allergen already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Alergen sa tim nazivom već postoji");
         }
 
         allergen.setName(name);
@@ -83,7 +83,7 @@ public class AllergenService {
         long used = ingredientRepository.countByAllergensId(id);
         if (used > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Allergen is linked to " + used + " ingredient(s)");
+                    "Alergen je povezan sa namirnicama (" + used + ") i ne može da se obriše");
         }
 
         allergenRepository.delete(allergen);
@@ -91,7 +91,7 @@ public class AllergenService {
 
     private Allergen find(Long id) {
         return allergenRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Allergen not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Alergen nije pronađen"));
     }
 
     private String cleanDescription(String description) {

@@ -52,7 +52,7 @@ public class RecipeTypeService {
         String name = request.name().trim();
 
         if (recipeTypeRepository.existsByKindAndNameIgnoreCase(request.kind(), name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Recipe type already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tip recepta sa tim nazivom već postoji");
         }
 
         RecipeType type = new RecipeType();
@@ -68,7 +68,7 @@ public class RecipeTypeService {
         String name = request.name().trim();
 
         if (recipeTypeRepository.existsByKindAndNameIgnoreCaseAndIdNot(type.getKind(), name, id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Recipe type already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tip recepta sa tim nazivom već postoji");
         }
 
         // The kind of an existing type does not change, only its name.
@@ -87,6 +87,6 @@ public class RecipeTypeService {
 
     private RecipeType find(Long id) {
         return recipeTypeRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe type not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tip recepta nije pronađen"));
     }
 }
