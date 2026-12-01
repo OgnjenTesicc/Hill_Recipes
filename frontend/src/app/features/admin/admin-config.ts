@@ -2,6 +2,7 @@ import { Observable } from 'rxjs';
 
 import { AdminApiService } from './admin-api';
 import {
+  IngredientCategory,
   RecipeType,
 } from './admin-models';
 
@@ -82,7 +83,25 @@ export const RECIPE_TYPES: AdminResource<RecipeType> = {
   deleteMessage: row => `Da li sigurno želite da obrišete tip „${row.name}“?`,
 };
 
+export const INGREDIENT_CATEGORIES: AdminResource<IngredientCategory> = {
+  path: 'ingredient-categories',
+  title: 'Kategorije namirnica',
+  intro: 'Kategorije služe za grupisanje namirnica i filtriranje u pretrazi.',
+  addLabel: 'Dodaj kategoriju',
+  addTitle: 'Nova kategorija',
+  editTitle: 'Izmena kategorije',
+  searchLabel: 'Pretraga kategorija',
+  defaultSort: 'name',
+  columns: [{ key: 'name', label: 'Naziv', sortKey: 'name', value: row => row.name }],
+  fields: [{ key: 'name', label: 'Naziv', kind: 'text', required: true, maxLength: 100 }],
+  emptyForm: { name: '' },
+  toForm: row => ({ name: row.name }),
+  toRequest: values => ({ name: text(values['name']) }),
+  deleteMessage: row => `Da li sigurno želite da obrišete kategoriju „${row.name}“?`,
+};
+
 // The page is configured only by the "resource" value of its route.
 export const ADMIN_RESOURCES: Record<string, AdminResource<{ id: number }>> = {
   'recipe-types': RECIPE_TYPES as AdminResource<{ id: number }>,
+  'ingredient-categories': INGREDIENT_CATEGORIES as AdminResource<{ id: number }>,
 };

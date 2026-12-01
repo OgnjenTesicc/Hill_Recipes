@@ -7,6 +7,7 @@ import { AdminListPage } from './list-page/admin-list-page';
 const routes: Routes = [
   { path: '', component: AdminHome },
   { path: 'recipe-types', component: AdminListPage, data: { resource: 'recipe-types' } },
+  { path: 'ingredient-categories', component: AdminListPage, data: { resource: 'ingredient-categories' } },
 ];
 
 @NgModule({
