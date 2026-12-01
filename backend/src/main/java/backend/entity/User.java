@@ -33,6 +33,15 @@ public class User {
     @JoinColumn(name = "role_id")
     private Role role;
 
+    @Column
+    private String profileImagePath;
+
+    @Column
+    private String region;
+
+    @Column(length = 1000)
+    private String biography;
+
     public User() {
     }
 
@@ -84,4 +93,27 @@ public class User {
     this.role = role;
     }
 
+    public String getProfileImagePath() {
+        return profileImagePath;
+    }
+
+    public void setProfileImagePath(String profileImagePath) {
+        this.profileImagePath = profileImagePath;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public void setRegion(String region) {
+        this.region = region;
+    }
+
+    public String getBiography() {
+        return biography;
+    }
+
+    public void setBiography(String biography) {
+        this.biography = biography;
+    }
 }
