@@ -1,12 +1,23 @@
-<mat-card class="recipe-card">
-  <img
-    mat-card-image
-    src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600"
-    alt="Healthy recipe"
-  />
+@if (shown(); as r) {
+  <a class="recipe-card" [routerLink]="['/recipes', r.id]">
+    <div class="recipe-card-image" [style.background-color]="imageColor()">
+      @if (r.imageUrl) {
+        <img [src]="r.imageUrl" [alt]="r.title" />
+      } @else {
+        <span>Fotografija jela</span>
+      }
+    </div>
 
-  <mat-card-content>
-    <h3>Fresh Vegetable Bowl</h3>
-    <p>A healthy and delicious meal with fresh vegetables.</p>
-  </mat-card-content>
-</mat-card>
+    <div class="recipe-card-body">
+      <div class="recipe-card-title">{{ r.title }}</div>
+      <div class="recipe-card-meta">{{ r.authorUsername }} · {{ r.preparationTime }} min</div>
+      <div class="recipe-card-tags">
+        <span class="chip chip-type">{{ r.recipeType }}</span>
+        <span class="chip chip-diet">{{ r.diet }}</span>
+        @if (r.averageRating !== null) {
+          <span class="recipe-card-rating">★ {{ rating() }}</span>
+        }
+      </div>
+    </div>
+  </a>
+}

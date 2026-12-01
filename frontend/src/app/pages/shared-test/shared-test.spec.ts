@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SharedTest } from './shared-test';
 
 describe('SharedTest', () => {
@@ -8,6 +9,7 @@ describe('SharedTest', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SharedTest],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SharedTest);
