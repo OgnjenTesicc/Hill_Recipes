@@ -1,0 +1,19 @@
+import { Component } from '@angular/core';
+
+interface AdminLink {
+  path: string;
+  title: string;
+  description: string;
+}
+
+@Component({
+  // eslint-disable-next-line @angular-eslint/prefer-standalone
+  standalone: false,
+  selector: 'app-admin-home',
+  templateUrl: './admin-home.html',
+  styleUrl: './admin-home.css',
+})
+export class AdminHome {
+  readonly links: AdminLink[] = [
+  ];
+}

@@ -1,0 +1,40 @@
+<section class="admin-page">
+  <a class="back-link" routerLink="/admin">← Administracija</a>
+
+  <header>
+    <h1>{{ resource.title }}</h1>
+    <p>{{ resource.intro }}</p>
+  </header>
+
+  <div class="toolbar">
+    @if (resource.groups) {
+      <div class="group-switch" role="tablist">
+        @for (item of resource.groups; track item.value) {
+          <button
+            type="button"
+            role="tab"
+            class="group-button"
+            [class.active]="group() === item.value"
+            [attr.aria-selected]="group() === item.value"
+            (click)="selectGroup(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+    }
+
+    <button mat-flat-button color="primary" type="button" (click)="add()">
+      {{ resource.addLabel }}
+    </button>
+  </div>
+
+  <app-admin-data-table
+    [columns]="resource.columns"
+    [loader]="loader"
+    [defaultSort]="resource.defaultSort"
+    [searchLabel]="resource.searchLabel"
+    (edit)="edit($event)"
+    (remove)="remove($event)"
+  />
+</section>

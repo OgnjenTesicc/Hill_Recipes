@@ -1,0 +1,13 @@
+<section class="admin-home">
+  <h1>Administracija</h1>
+  <p>Izaberite listu koju želite da uređujete.</p>
+
+  <div class="cards">
+    @for (link of links; track link.path) {
+      <a class="card" [routerLink]="link.path">
+        <h2>{{ link.title }}</h2>
+        <p>{{ link.description }}</p>
+      </a>
+    }
+  </div>
+</section>
