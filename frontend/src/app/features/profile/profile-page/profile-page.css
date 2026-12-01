@@ -108,3 +108,41 @@
     width: 100%;
   }
 }
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.profile-header h1 {
+  margin: 0;
+}
+
+.edit-profile-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: var(--app-primary);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.edit-profile-button:hover {
+  background: var(--app-primary-dark);
+}
+
+@media (max-width: 600px) {
+  .profile-header {
+    flex-direction: column;
+    justify-content: center;
+  }
+}

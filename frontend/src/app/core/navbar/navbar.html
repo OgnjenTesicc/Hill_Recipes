@@ -1,0 +1,33 @@
+<header class="navbar">
+  <a class="navbar-brand" routerLink="/home" aria-label="Hill Recipes, početna">
+    <img src="logo.svg" alt="" width="36" height="36" />
+    <span><span class="brand-accent">Hill</span> Recipes</span>
+  </a>
+
+  <nav class="navbar-links" aria-label="Glavna navigacija">
+    <a routerLink="/home" routerLinkActive="active">Početna</a>
+    <a routerLink="/search" routerLinkActive="active">Recepti</a>
+    <a routerLink="/map" routerLinkActive="active">Mapa</a>
+    <a routerLink="/ingredients" routerLinkActive="active">Moje namirnice</a>
+    <a routerLink="/shopping-lists" routerLinkActive="active">Liste za kupovinu</a>
+    @if (auth.isAdmin()) {
+      <a class="navbar-admin" routerLink="/admin" routerLinkActive="active">Admin</a>
+    }
+  </nav>
+
+  <div class="navbar-actions">
+    <a class="navbar-new-recipe" routerLink="/recipes/new">+ Novi recept</a>
+
+    <a class="navbar-icon" routerLink="/notifications" aria-label="Obaveštenja">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.83V3.5a1.5 1.5 0 0 0-3 0v.67A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"
+        />
+      </svg>
+    </a>
+
+    <a class="navbar-avatar" routerLink="/profile" aria-label="Moj profil">{{ initials() }}</a>
+
+    <button type="button" class="navbar-logout" (click)="logout()">Odjava</button>
+  </div>
+</header>

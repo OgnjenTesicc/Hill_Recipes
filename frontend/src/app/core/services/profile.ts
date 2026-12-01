@@ -19,4 +19,32 @@ export class ProfileService {
       `${API_URL}/profile/${encodeURIComponent(username)}`
     );
   }
+
+  updateProfile(
+    region: string,
+    biography: string,
+    image?: File
+  ): Observable<Profile> {
+
+    const formData = new FormData();
+
+    formData.append('region', region);
+    formData.append('biography', biography);
+
+    if (image) {
+      formData.append('image', image);
+    }
+
+    return this.http.put<Profile>(
+      `${API_URL}/profile`,
+      formData
+    );
+  }
+
+  getProfileImage(username: string): Observable<Blob> {
+    return this.http.get(
+      `${API_URL}/profile/${encodeURIComponent(username)}/image`,
+      { responseType: 'blob' }
+    );
+  }
 }

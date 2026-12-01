@@ -9,9 +9,9 @@
     <article class="profile-card">
 
       <div class="profile-avatar">
-        @if (user.profileImageUrl) {
+        @if (imageUrl(); as image) {
           <img
-            [src]="user.profileImageUrl"
+            [src]="image"
             alt="Profilna slika"
           />
         } @else {
@@ -21,7 +21,20 @@
 
       <div class="profile-info">
 
-        <h1>{{ user.username }}</h1>
+        <div class="profile-header">
+
+          <h1>{{ user.username }}</h1>
+
+          @if (isOwnProfile()) {
+            <a
+              class="edit-profile-button"
+              routerLink="/profile/edit"
+            >
+              Izmeni profil
+            </a>
+          }
+
+        </div>
 
         <p class="region">
           {{ user.region || 'Region nije naveden' }}
