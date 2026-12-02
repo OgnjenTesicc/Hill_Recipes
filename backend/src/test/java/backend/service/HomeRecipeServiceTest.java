@@ -38,17 +38,13 @@ class HomeRecipeServiceTest {
     }
 
     @Test
-    void preparableRecipesListMissingIngredientsFewestFirst() {
+    void preparableRecipesContainOnlyRecipesWithAllIngredients() {
         PreparableRecipesResponse result = service.getPreparable(false);
 
         assertFalse(result.pantryEmpty());
         List<PreparableRecipeResponse> items = result.recipes();
         assertFalse(items.isEmpty());
-        assertEquals("Palačinke", items.get(0).recipe().title());
-        assertEquals(0, items.get(0).missingIngredients());
-        for (int i = 1; i < items.size(); i++) {
-            assertTrue(items.get(i - 1).missingIngredients() <= items.get(i).missingIngredients());
-        }
+        assertTrue(items.stream().allMatch(item -> item.missingIngredients() == 0));
         // Gulaš needs three ingredients that are not in the test pantry.
         assertTrue(items.stream().noneMatch(item -> item.recipe().title().equals("Gulaš")));
     }
