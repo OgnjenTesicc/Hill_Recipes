@@ -23,7 +23,7 @@ public class HomeRecipeService {
 
     static final int LIMIT = 4;
     static final int PREPARABLE_LIMIT = 6;
-    static final int MAX_MISSING = 2;
+    static final int MAX_MISSING = 0;
 
     /** Test recipe: summary data plus the ingredient names it needs. */
     record TestRecipe(RecipeSummaryResponse summary, Set<String> ingredients) {
