@@ -1,0 +1,61 @@
+<section class="profile-page">
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje profila...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (profile(); as user) {
+
+    <article class="profile-card">
+
+      <div class="profile-avatar">
+        @if (imageUrl(); as image) {
+          <img
+            [src]="image"
+            alt="Profilna slika"
+          />
+        } @else {
+          <span>{{ user.username.charAt(0).toUpperCase() }}</span>
+        }
+      </div>
+
+      <div class="profile-info">
+
+        <div class="profile-header">
+
+          <h1>{{ user.username }}</h1>
+
+          @if (isOwnProfile()) {
+            <a
+              class="edit-profile-button"
+              routerLink="/profile/edit"
+            >
+              Izmeni profil
+            </a>
+          }
+
+        </div>
+
+        <p class="region">
+          {{ user.region || 'Region nije naveden' }}
+        </p>
+
+        <div class="recipe-count">
+          <strong>{{ user.publishedRecipeCount }}</strong>
+          <span>Objavljeni recepti</span>
+        </div>
+
+        @if (user.biography) {
+          <div class="biography">
+            <h2>O korisniku</h2>
+            <p>{{ user.biography }}</p>
+          </div>
+        }
+
+      </div>
+
+    </article>
+
+  }
+
+</section>

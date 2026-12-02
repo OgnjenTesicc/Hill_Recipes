@@ -1,0 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap');
+
+:root {
+  --app-primary: #b23a1c;
+  --app-primary-dark: #8f2d14;
+  --app-secondary: #4f6b2f;
+  --app-accent: #e9a23b;
+  --app-background: #fff8ef;
+  --app-surface: #ffffff;
+  --app-text: #2b1d16;
+  --app-muted: #6b574b;
+  --app-border: #ebddcb;
+  --app-error: #b3261e;
+  --app-font-display: 'Fraunces', Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Nunito', system-ui, sans-serif;
+  background-color: var(--app-background);
+  color: var(--app-text);
+}

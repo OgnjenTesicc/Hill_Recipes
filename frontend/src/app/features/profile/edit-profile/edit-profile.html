@@ -1,0 +1,189 @@
+<section class="edit-profile-page">
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje profila...</p>
+  } @else {
+
+    <article class="edit-profile-card">
+
+      <h1>Izmena profila</h1>
+
+      <p class="subtitle">
+        Uredi svoje podatke i profilnu sliku.
+      </p>
+
+      @if (error()) {
+        <p class="error-message" role="alert">
+          {{ error() }}
+        </p>
+      }
+
+      @if (form.controls.username.value) {
+
+        <form [formGroup]="form" (ngSubmit)="saveProfile()">
+
+          <div class="image-section">
+
+            <div class="profile-avatar">
+
+              @if (imageUrl(); as image) {
+                <img [src]="image" alt="Pregled profilne slike" />
+              } @else {
+                <span>
+                  {{ form.controls.username.value.charAt(0).toUpperCase() }}
+                </span>
+              }
+
+            </div>
+
+            <div
+              class="drop-zone"
+              [class.dragging]="dragging()"
+              (dragover)="onDragOver($event)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDrop($event)"
+            >
+
+              <p class="drop-title">Prevuci sliku ovde</p>
+              <p class="drop-description">ili izaberi fajl sa računara</p>
+
+              <input
+                #fileInput
+                type="file"
+                accept="image/jpeg,image/png"
+                (change)="onFileSelected($event)"
+                [disabled]="saving()"
+                hidden
+              />
+
+              <button
+                type="button"
+                class="choose-image-button"
+                (click)="fileInput.click()"
+                [disabled]="saving()"
+              >
+                Izaberi sliku
+              </button>
+
+              <p class="file-hint">
+                JPG ili PNG · maksimalno 5 MB
+              </p>
+
+              @if (selectedFileName()) {
+                <p class="selected-file">
+                  {{ selectedFileName() }}
+                </p>
+              }
+
+            </div>
+
+            @if (imageError()) {
+              <p class="field-error" role="alert">
+                {{ imageError() }}
+              </p>
+            }
+
+          </div>
+
+          <fieldset [disabled]="saving()">
+
+            <div class="form-field">
+
+              <label for="username">Korisničko ime</label>
+
+              <input
+                id="username"
+                type="text"
+                formControlName="username"
+              />
+
+              <span class="field-hint">
+                Korisničko ime nije moguće promeniti.
+              </span>
+
+            </div>
+
+            <div class="form-field">
+
+              <label for="region">Region</label>
+
+              <input
+                id="region"
+                type="text"
+                formControlName="region"
+                placeholder="Unesi region"
+              />
+
+              @if (form.controls.region.hasError('maxlength')) {
+                <span class="field-error">
+                  Region ne sme biti duži od 255 karaktera.
+                </span>
+              }
+
+            </div>
+
+            <div class="form-field">
+
+              <label for="biography">Biografija</label>
+
+              <textarea
+                id="biography"
+                formControlName="biography"
+                rows="5"
+                placeholder="Napiši nešto o sebi..."
+              ></textarea>
+
+              <span class="character-count">
+                {{ form.controls.biography.value.length }} / 1000
+              </span>
+
+              @if (form.controls.biography.hasError('maxlength')) {
+                <span class="field-error">
+                  Biografija ne sme biti duža od 1000 karaktera.
+                </span>
+              }
+
+            </div>
+
+          </fieldset>
+
+          <div class="form-actions">
+
+            <button
+              type="button"
+              class="cancel-button"
+              (click)="cancel()"
+              [disabled]="saving()"
+            >
+              Otkaži
+            </button>
+
+            <button
+              type="submit"
+              class="save-button"
+              [disabled]="saving() || form.invalid || !!imageError()"
+            >
+              {{ saving() ? 'Čuvanje...' : 'Sačuvaj izmene' }}
+            </button>
+
+          </div>
+
+        </form>
+
+      } @else {
+
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="cancel()"
+        >
+          Nazad na profil
+        </button>
+
+      }
+
+    </article>
+
+  }
+
+</section>

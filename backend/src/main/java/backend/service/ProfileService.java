@@ -1,0 +1,122 @@
+package backend.service;
+
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.UriUtils;
+import backend.dto.ProfileResponse;
+import backend.dto.UpdateProfileRequest;
+import backend.entity.User;
+import backend.repository.UserRepository;
+
+@Service
+public class ProfileService {
+
+    private final UserRepository userRepository;
+    private final ProfileImageService profileImageService;
+
+    public ProfileService(UserRepository userRepository,
+            ProfileImageService profileImageService) {
+
+        this.userRepository = userRepository;
+        this.profileImageService = profileImageService;
+    }
+
+    public ProfileResponse getProfile(String username) {
+
+        User user = findActiveUser(username);
+
+        return toProfileResponse(user);
+    }
+
+    @Transactional
+    public ProfileResponse updateProfile(String username,
+            UpdateProfileRequest request, MultipartFile image) {
+
+        User user = findActiveUser(username);
+
+        if (image != null) {
+
+            String oldImage = user.getProfileImagePath();
+            String newImage = profileImageService.saveImage(image);
+
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+
+                        @Override
+                        public void afterCompletion(int status) {
+
+                            if (status == STATUS_COMMITTED) {
+                                profileImageService.deleteImage(oldImage);
+                            } else if (status == STATUS_ROLLED_BACK) {
+                                profileImageService.deleteImage(newImage);
+                            }
+                        }
+                    });
+
+            user.setProfileImagePath(newImage);
+        }
+
+        user.setRegion(normalize(request.getRegion()));
+        user.setBiography(normalize(request.getBiography()));
+
+        userRepository.save(user);
+
+        return toProfileResponse(user);
+    }
+
+    public Resource getProfileImage(String username) {
+
+        User user = findActiveUser(username);
+
+        return profileImageService.loadImage(
+                user.getProfileImagePath());
+    }
+
+    private User findActiveUser(String username) {
+
+        return userRepository.findByUsername(username)
+                .filter(User::isActive)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+    private ProfileResponse toProfileResponse(User user) {
+
+        // TODO: Count published recipes when Recipe is implemented.
+        long publishedRecipeCount = 0;
+
+        String profileImageUrl = null;
+
+        if (user.getProfileImagePath() != null) {
+            profileImageUrl = "/api/profile/"
+                    + UriUtils.encodePathSegment(
+                            user.getUsername(), StandardCharsets.UTF_8)
+                    + "/image";
+        }
+
+        return new ProfileResponse(
+                user.getId(),
+                user.getUsername(),
+                profileImageUrl,
+                user.getRegion(),
+                user.getBiography(),
+                publishedRecipeCount
+        );
+    }
+
+    private String normalize(String value) {
+
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        return value.trim();
+    }
+}

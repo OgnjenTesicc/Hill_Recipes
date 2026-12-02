@@ -1,0 +1,53 @@
+.admin-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.back-link {
+  color: var(--app-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+h1 {
+  margin: 12px 0 4px;
+  font-family: var(--app-font-display);
+  color: var(--app-primary-dark);
+}
+
+header p {
+  margin: 0 0 20px;
+  color: var(--app-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.group-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.group-button {
+  padding: 8px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.group-button.active {
+  border-color: var(--app-primary);
+  background: var(--app-primary);
+  color: #fff;
+}

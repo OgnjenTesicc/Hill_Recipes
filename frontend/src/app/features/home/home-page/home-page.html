@@ -1,0 +1,101 @@
+<main class="home-page">
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Šta danas kuvamo?</h1>
+      <p>
+        Pretražite recepte ili pogledajte šta možete da skuvate od namirnica koje već imate.
+      </p>
+    </div>
+
+    <form class="hero-search" (submit)="$event.preventDefault(); search(q.value)">
+      <label for="home-search" class="visually-hidden">Pretraga</label>
+      <input #q id="home-search" type="search" placeholder="Naziv recepta ili sastojak" />
+      <button type="submit" class="btn btn-accent">Pretraži</button>
+      <a class="btn btn-outline" routerLink="/search/ingredients">Šta imam kod kuće?</a>
+    </form>
+  </section>
+
+  <section class="home-section" aria-labelledby="latest-title">
+    <div class="section-header">
+      <h2 id="latest-title">Najnoviji recepti</h2>
+      <a class="section-link" routerLink="/search">Pogledaj sve</a>
+    </div>
+    @if (latest().loading) {
+      <p class="status-message">Učitavanje...</p>
+    } @else if (latest().error) {
+      <p class="error-message" role="alert">Najnovije recepte nije moguće učitati.</p>
+    } @else if (latest().recipes.length === 0) {
+      <p class="status-message">Još nema objavljenih recepata.</p>
+    } @else {
+      <div class="recipe-grid">
+        @for (recipe of latest().recipes; track recipe.id) {
+          <app-recipe-card [recipe]="recipe" />
+        }
+      </div>
+    }
+  </section>
+
+  <section class="home-section" aria-labelledby="popular-title">
+    <div class="section-header">
+      <h2 id="popular-title">Popularno ovog meseca</h2>
+      <span class="section-note">Po prosečnoj oceni u poslednjih 30 dana</span>
+    </div>
+    @if (popular().loading) {
+      <p class="status-message">Učitavanje...</p>
+    } @else if (popular().error) {
+      <p class="error-message" role="alert">Popularne recepte nije moguće učitati.</p>
+    } @else if (popular().recipes.length === 0) {
+      <p class="status-message">Još nema ocenjenih recepata.</p>
+    } @else {
+      <div class="recipe-grid">
+        @for (recipe of popular().recipes; track recipe.id) {
+          <app-recipe-card [recipe]="recipe" />
+        }
+      </div>
+    }
+  </section>
+
+  <section class="home-section ready-panel" aria-labelledby="preparable-title">
+    <div class="section-header">
+      <div>
+        <h2 id="preparable-title">Možete skuvati odmah</h2>
+        <p class="panel-note">Prema namirnicama u vašim zalihama</p>
+      </div>
+      <a class="section-link panel-link" routerLink="/search/ingredients">Pogledaj sve</a>
+    </div>
+    @if (preparable().loading) {
+      <p class="status-message">Učitavanje...</p>
+    } @else if (preparable().error) {
+      <p class="error-message" role="alert">Recepte nije moguće učitati.</p>
+    } @else if (preparable().pantryEmpty) {
+      <p class="empty-pantry">
+        Tvoja evidencija namirnica je prazna. Dodaj namirnice u
+        <a routerLink="/ingredients">evidenciju</a> da vidiš recepte koje možeš da pripremiš.
+      </p>
+    } @else if (preparable().recipes.length === 0) {
+      <p class="empty-pantry">
+        Sa namirnicama koje trenutno imaš ne može da se pripremi nijedan recept.
+      </p>
+    } @else {
+      <div class="recipe-grid">
+        @for (item of preparable().recipes; track item.recipe.id) {
+          <a class="mini-card" [routerLink]="['/recipes', item.recipe.id]">
+            <div class="mini-card-image" [style.background-color]="imageColor(item.recipe.id)">
+              Fotografija jela
+            </div>
+            <div class="mini-card-body">
+              <div class="mini-card-title">{{ item.recipe.title }}</div>
+              <span
+                class="status-chip"
+                [class.status-full]="item.missingIngredients === 0"
+                [class.status-partial]="item.missingIngredients > 0"
+              >
+                {{ statusText(item.missingIngredients) }}
+              </span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  </section>
+</main>
