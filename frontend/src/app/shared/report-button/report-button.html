@@ -1,1 +1,6 @@
-<button type="button" class="report-button" (click)="open()">{{ label() }}</button>
+<button type="button" class="report-button" (click)="open()">
+  <svg class="report-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </svg>
+  {{ label() }}
+</button>
