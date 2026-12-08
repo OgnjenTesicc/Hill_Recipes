@@ -1,7 +1,14 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
-const routes: Routes = [];
+import { CreateRecipe } from './create-recipe/create-recipe';
+
+const routes: Routes = [
+  {
+    path: 'new',
+    component: CreateRecipe
+  }
+];
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],
