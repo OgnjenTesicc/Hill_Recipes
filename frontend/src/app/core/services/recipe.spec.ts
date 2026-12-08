@@ -13,7 +13,8 @@ import {
   CreateRecipeRequest,
   RecipeResponse,
   RecipeType,
-  RecipeTypeKind
+  RecipeTypeKind,
+  RecipePageResponse
 } from '../../shared/models/recipe';
 
 describe('RecipeService', () => {
@@ -171,4 +172,73 @@ describe('RecipeService', () => {
       statusText: 'Bad Request'
     });
   });
+
+  it('should retrieve a paginated list of author recipes', () => {
+
+  const page: RecipePageResponse = {
+    content: [recipeResponse],
+    page: 0,
+    size: 6,
+    totalElements: 1,
+    totalPages: 1,
+    last: true
+  };
+
+  service.getRecipesByAuthor('marko', 0, 6)
+    .subscribe(response => {
+      expect(response).toEqual(page);
+    });
+
+  const request = httpMock.expectOne(
+    `${API_URL}/recipes/author/marko?page=0&size=6`
+  );
+
+  expect(request.request.method).toBe('GET');
+
+  request.flush(page);
+});
+
+it('should request the specified recipe page', () => {
+
+  service.getRecipesByAuthor('marko', 1, 6)
+    .subscribe(response => {
+      expect(response.page).toBe(1);
+    });
+
+  const request = httpMock.expectOne(
+    `${API_URL}/recipes/author/marko?page=1&size=6`
+  );
+
+  expect(request.request.method).toBe('GET');
+
+  request.flush({
+    content: [],
+    page: 1,
+    size: 6,
+    totalElements: 6,
+    totalPages: 1,
+    last: true
+  });
+});
+
+it('should retrieve the main recipe image as a blob', () => {
+
+  const image = new Blob(
+    ['image content'],
+    { type: 'image/png' }
+  );
+
+  service.getRecipeImage(1).subscribe(response => {
+    expect(response).toEqual(image);
+  });
+
+  const request = httpMock.expectOne(
+    `${API_URL}/recipes/1/image`
+  );
+
+  expect(request.request.method).toBe('GET');
+  expect(request.request.responseType).toBe('blob');
+
+  request.flush(image);
+});
 });

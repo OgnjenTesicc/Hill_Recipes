@@ -39,3 +39,12 @@ export interface RecipeResponse {
   authorRegion: string | null;
   createdAt: string;
 }
+
+export interface RecipePageResponse {
+  content: RecipeResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+}

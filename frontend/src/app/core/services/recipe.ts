@@ -9,7 +9,8 @@ import {
   RecipeType,
   RecipeTypeKind,
   CreateRecipeRequest,
-  RecipeResponse
+  RecipeResponse,
+  RecipePageResponse
 } from '../../shared/models/recipe';
 
 @Service()
@@ -71,6 +72,28 @@ export class RecipeService {
     return this.http.post<RecipeResponse>(
       `${API_URL}/recipes`,
       formData
+    );
+  }
+
+  getRecipesByAuthor(
+    username: string,
+    page = 0,
+    size = 6
+  ): Observable<RecipePageResponse> {
+
+    return this.http.get<RecipePageResponse>(
+      `${API_URL}/recipes/author/${encodeURIComponent(username)}`,
+      {
+        params: { page, size }
+      }
+    );
+  }
+
+  getRecipeImage(id: number): Observable<Blob> {
+
+    return this.http.get(
+      `${API_URL}/recipes/${id}/image`,
+      { responseType: 'blob' }
     );
   }
 }
