@@ -34,3 +34,18 @@ export const REPORT_REASONS: string[] = [
   'Spam',
   'Drugo',
 ];
+
+// Names of the content types in the "Moje prijave" table.
+export const REPORT_CONTENT_LABELS: Record<ReportContentType, string> = {
+  RECIPE: 'Recept',
+  COMMENT: 'Komentar',
+  PHOTO: 'Fotografija',
+};
+
+// Names of the statuses in the "Moje prijave" table.
+export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
+  NEW: 'Nova',
+  ACCEPTED: 'Prihvaćena',
+  REJECTED: 'Odbijena',
+  WITHDRAWN: 'Povučena',
+};
