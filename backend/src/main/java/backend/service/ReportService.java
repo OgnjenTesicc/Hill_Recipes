@@ -1,6 +1,7 @@
 package backend.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,37 @@ public class ReportService {
         report.setStatus(ReportStatus.NEW);
         report.setCreatedAt(LocalDateTime.now());
 
+        return toResponse(reportRepository.save(report));
+    }
+
+    /** Returns only the reports of the given user, the newest first. */
+    @Transactional(readOnly = true)
+    public List<ReportResponse> getMyReports(String username) {
+        return reportRepository.findByReporterUsernameOrderByCreatedAtDesc(username).stream()
+                .map(ReportService::toResponse)
+                .toList();
+    }
+
+    /**
+     * Withdraws a report of the given user. It is possible only while the
+     * report is still NEW. A report of another user is treated as not found.
+     */
+    @Transactional
+    public ReportResponse withdrawReport(String username, Long reportId) {
+        Report report = reportRepository.findById(reportId)
+                .filter(found -> found.getReporter().getUsername().equals(username))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Prijava nije pronađena."));
+
+        if (report.getStatus() == ReportStatus.WITHDRAWN) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Prijava je već povučena.");
+        }
+        if (report.getStatus() != ReportStatus.NEW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Prijava je već obrađena i ne može se povući.");
+        }
+
+        report.setStatus(ReportStatus.WITHDRAWN);
         return toResponse(reportRepository.save(report));
     }
 

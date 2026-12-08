@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -121,5 +123,103 @@ public class ReportServiceTest {
                 () -> reportService.createReport("marko", request("Spam", null)));
 
         verify(reportRepository, never()).save(any(Report.class));
+    }
+
+    private static Report storedReport(Long id, String ownerUsername, ReportStatus status) {
+        User owner = new User();
+        owner.setUsername(ownerUsername);
+        Report report = new Report();
+        report.setId(id);
+        report.setReporter(owner);
+        report.setContentType(ReportContentType.RECIPE);
+        report.setContentId(5L);
+        report.setReason("Spam");
+        report.setStatus(status);
+        report.setCreatedAt(LocalDateTime.of(2026, 12, 1, 10, 0));
+        return report;
+    }
+
+    @Test
+    public void getMyReportsReturnsReportsOfThatUser() {
+        when(reportRepository.findByReporterUsernameOrderByCreatedAtDesc("marko"))
+                .thenReturn(List.of(
+                        storedReport(2L, "marko", ReportStatus.NEW),
+                        storedReport(1L, "marko", ReportStatus.ACCEPTED)));
+
+        List<ReportResponse> reports = reportService.getMyReports("marko");
+
+        assertEquals(2, reports.size());
+        assertEquals(2L, reports.get(0).id());
+        assertEquals(ReportStatus.ACCEPTED, reports.get(1).status());
+    }
+
+    @Test
+    public void getMyReportsReturnsEmptyListWhenThereAreNone() {
+        when(reportRepository.findByReporterUsernameOrderByCreatedAtDesc("ana")).thenReturn(List.of());
+
+        assertEquals(0, reportService.getMyReports("ana").size());
+    }
+
+    @Test
+    public void withdrawReportSetsStatusWithdrawnWhileReportIsNew() {
+        Report report = storedReport(3L, "marko", ReportStatus.NEW);
+        when(reportRepository.findById(3L)).thenReturn(Optional.of(report));
+        when(reportRepository.save(any(Report.class))).thenAnswer(call -> call.getArgument(0));
+
+        ReportResponse response = reportService.withdrawReport("marko", 3L);
+
+        assertEquals(ReportStatus.WITHDRAWN, response.status());
+        assertEquals(ReportStatus.WITHDRAWN, report.getStatus());
+        verify(reportRepository).save(report);
+    }
+
+    @Test
+    public void withdrawReportFailsForAcceptedAndRejectedReports() {
+        for (ReportStatus status : List.of(ReportStatus.ACCEPTED, ReportStatus.REJECTED)) {
+            Report report = storedReport(4L, "marko", status);
+            when(reportRepository.findById(4L)).thenReturn(Optional.of(report));
+
+            ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                    () -> reportService.withdrawReport("marko", 4L));
+
+            assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+            assertEquals(status, report.getStatus());
+        }
+        verify(reportRepository, never()).save(any(Report.class));
+    }
+
+    @Test
+    public void withdrawReportFailsWhenAlreadyWithdrawn() {
+        when(reportRepository.findById(6L))
+                .thenReturn(Optional.of(storedReport(6L, "marko", ReportStatus.WITHDRAWN)));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> reportService.withdrawReport("marko", 6L));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(reportRepository, never()).save(any(Report.class));
+    }
+
+    @Test
+    public void withdrawReportOfAnotherUserIsNotFound() {
+        Report report = storedReport(8L, "ana", ReportStatus.NEW);
+        when(reportRepository.findById(8L)).thenReturn(Optional.of(report));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> reportService.withdrawReport("marko", 8L));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        assertEquals(ReportStatus.NEW, report.getStatus());
+        verify(reportRepository, never()).save(any(Report.class));
+    }
+
+    @Test
+    public void withdrawUnknownReportIsNotFound() {
+        when(reportRepository.findById(99L)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> reportService.withdrawReport("marko", 99L));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
 }
