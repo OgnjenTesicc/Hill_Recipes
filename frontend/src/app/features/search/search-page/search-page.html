@@ -1,0 +1,58 @@
+<section class="search-page">
+  <h1>Pretraga recepata</h1>
+
+  <form class="search-form" (ngSubmit)="submit()">
+    <label for="recipe-name" class="visually-hidden">Naziv</label>
+    <input
+      id="recipe-name"
+      class="search-field"
+      type="search"
+      placeholder="Naziv recepta"
+      autocomplete="off"
+      [maxlength]="maxLength"
+      [formControl]="nameControl"
+    />
+    <button type="submit" class="search-button" [disabled]="nameControl.invalid">Pretraži</button>
+  </form>
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (loading()) {
+    <p class="status-message">Pretraga u toku...</p>
+  } @else if (searched()) {
+    @if (recipes().length === 0) {
+      <p class="status-message">
+        @if (searchedText()) {
+          Nije pronađen nijedan recept za "{{ searchedText() }}".
+        } @else {
+          Nema recepata.
+        }
+      </p>
+    } @else {
+      <span class="found-count">{{ foundText(totalElements()) }}</span>
+
+      <div class="results-grid">
+        @for (recipe of recipes(); track recipe.id) {
+          <app-recipe-card [recipe]="recipe" />
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Strane rezultata">
+          <button type="button" class="page-button" [disabled]="page() === 0" (click)="goToPage(page() - 1)">
+            Prethodna
+          </button>
+          <span class="page-info">Strana {{ page() + 1 }} od {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="page-button"
+            [disabled]="page() + 1 >= totalPages()"
+            (click)="goToPage(page() + 1)"
+          >
+            Sledeća
+          </button>
+        </nav>
+      }
+    }
+  }
+</section>
