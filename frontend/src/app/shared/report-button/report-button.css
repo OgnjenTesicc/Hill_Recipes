@@ -1,0 +1,20 @@
+.report-button {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-muted);
+  font: 800 14px 'Nunito', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.report-button:hover {
+  background: var(--app-border);
+  color: var(--app-text);
+}
+
+.report-button:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
