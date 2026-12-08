@@ -8,3 +8,34 @@ export interface Recipe {
   imageUrl?: string;
   authorId?: number;
 }
+
+export type RecipeTypeKind = 'MEAL' | 'DISH' | 'DIET';
+
+export interface RecipeType {
+  id: number;
+  kind: RecipeTypeKind;
+  name: string;
+}
+
+export interface CreateRecipeRequest {
+  name: string;
+  mealTypeId: number;
+  dishTypeId: number;
+  dietTypeId: number;
+  servings: number;
+  preparationTime: number;
+}
+
+export interface RecipeResponse {
+  id: number;
+  name: string;
+  authorUsername: string;
+  mealTypeId: number;
+  dishTypeId: number;
+  dietTypeId: number;
+  servings: number;
+  preparationTime: number;
+  mainImageUrl: string;
+  authorRegion: string | null;
+  createdAt: string;
+}

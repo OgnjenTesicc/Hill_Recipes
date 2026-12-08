@@ -1,15 +1,31 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+
+import { MatStepperModule } from '@angular/material/stepper';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
 import { RecipesRoutingModule } from './recipes-routing-module';
 import { SharedModule } from '../../shared/shared-module';
+import { CreateRecipe } from './create-recipe/create-recipe';
 
 @NgModule({
-  declarations: [],
+  declarations: [
+    CreateRecipe
+  ],
   imports: [
     CommonModule,
     RecipesRoutingModule,
-    SharedModule
+    SharedModule,
+    ReactiveFormsModule,
+    MatStepperModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule
   ],
 })
 export class RecipesModule {}

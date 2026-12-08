@@ -1,9 +1,21 @@
-import { Service } from '@angular/core';
+import { inject, Service } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { Recipe } from '../../shared/models/recipe';
+
+import { API_URL } from '../api';
+
+import {
+  Recipe,
+  RecipeType,
+  RecipeTypeKind,
+  CreateRecipeRequest,
+  RecipeResponse
+} from '../../shared/models/recipe';
 
 @Service()
 export class RecipeService {
+
+  private http = inject(HttpClient);
 
   private recipes: Recipe[] = [
     {
@@ -32,5 +44,33 @@ export class RecipeService {
 
   getById(id: number): Observable<Recipe | undefined> {
     return of(this.recipes.find(recipe => recipe.id === id));
+  }
+
+  getRecipeTypes(kind: RecipeTypeKind): Observable<RecipeType[]> {
+    return this.http.get<RecipeType[]>(
+      `${API_URL}/lists/recipe-types`,
+      { params: { kind } }
+    );
+  }
+
+  createRecipe(
+    request: CreateRecipeRequest,
+    image: File
+  ): Observable<RecipeResponse> {
+
+    const formData = new FormData();
+
+    formData.append('name', request.name);
+    formData.append('mealTypeId', String(request.mealTypeId));
+    formData.append('dishTypeId', String(request.dishTypeId));
+    formData.append('dietTypeId', String(request.dietTypeId));
+    formData.append('servings', String(request.servings));
+    formData.append('preparationTime', String(request.preparationTime));
+    formData.append('image', image);
+
+    return this.http.post<RecipeResponse>(
+      `${API_URL}/recipes`,
+      formData
+    );
   }
 }
