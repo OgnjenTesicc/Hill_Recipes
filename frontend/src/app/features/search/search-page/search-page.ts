@@ -68,6 +68,12 @@ export class SearchPage {
     });
   }
 
+  // The browser must not send the form (that would reload the page).
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    this.submit();
+  }
+
   // "Pretraži" button / Enter: goes to the first page of the new search.
   submit(): void {
     if (this.nameControl.invalid) {

@@ -129,6 +129,20 @@ describe('SearchPage', () => {
     expect(navigate.mock.calls[0][1].queryParams).toEqual({ q: 'pita', page: null });
   });
 
+  it('searches when the form is sent and does not reload the page', async () => {
+    await setup({}, page([]));
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
+    input.value = 'pita';
+    input.dispatchEvent(new Event('input'));
+
+    const event = new Event('submit', { cancelable: true });
+    ((fixture.nativeElement as HTMLElement).querySelector('form') as HTMLFormElement).dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate.mock.calls[0][1].queryParams).toEqual({ q: 'pita', page: null });
+  });
+
   it('does not search when the text is too long', async () => {
     await setup({}, page([]));
 

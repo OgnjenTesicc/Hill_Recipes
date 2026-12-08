@@ -1,7 +1,7 @@
 <section class="search-page">
   <h1>Pretraga recepata</h1>
 
-  <form class="search-form" (ngSubmit)="submit()">
+  <form class="search-form" (submit)="onSubmit($event)">
     <label for="recipe-name" class="visually-hidden">Naziv</label>
     <input
       id="recipe-name"
