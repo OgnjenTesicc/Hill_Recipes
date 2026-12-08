@@ -28,6 +28,16 @@ import backend.repository.RecipeRepository;
 import backend.repository.RecipeTypeRepository;
 import backend.repository.UserRepository;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
+import backend.dto.RecipePageResponse;
+
 @ExtendWith(MockitoExtension.class)
 public class RecipeServiceTest {
 
@@ -300,5 +310,208 @@ public class RecipeServiceTest {
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    private Recipe createTestRecipe(Long id, String name) {
+
+        Recipe recipe = new Recipe();
+
+        recipe.setId(id);
+        recipe.setName(name);
+        recipe.setAuthor(author);
+        recipe.setMealType(createType(1L, RecipeTypeKind.MEAL));
+        recipe.setDishType(createType(2L, RecipeTypeKind.DISH));
+        recipe.setDietType(createType(3L, RecipeTypeKind.DIET));
+        recipe.setServings(4);
+        recipe.setPreparationTime(30);
+        recipe.setMainImagePath("recipe.png");
+        recipe.setAuthorRegion("Vojvodina");
+        recipe.setCreatedAt(LocalDateTime.now());
+
+        return recipe;
+    }
+
+    @Test
+    public void getRecipesByAuthorSuccessfully() {
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(author));
+
+        when(recipeRepository.findByAuthorId(
+                eq(1L), any(Pageable.class)))
+                .thenAnswer(invocation -> {
+
+                    Pageable pageable = invocation.getArgument(1);
+
+                    return new PageImpl<>(
+                            List.of(recipe), pageable, 1);
+                });
+
+        RecipePageResponse response =
+                recipeService.getRecipesByAuthor("testuser", 0, 6);
+
+        assertEquals(1, response.content().size());
+        assertEquals(1L, response.totalElements());
+        assertEquals(1, response.totalPages());
+        assertTrue(response.last());
+
+        RecipeResponse result = response.content().get(0);
+
+        assertEquals(10L, result.id());
+        assertEquals("Palacinke", result.name());
+        assertEquals("testuser", result.authorUsername());
+        assertEquals("/api/recipes/10/image", result.mainImageUrl());
+    }
+
+    @Test
+    public void getRecipesWithPaginationAndSorting() {
+
+        Recipe first = createTestRecipe(10L, "Palacinke");
+        Recipe second = createTestRecipe(9L, "Pica");
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(author));
+
+        when(recipeRepository.findByAuthorId(
+                eq(1L), any(Pageable.class)))
+                .thenAnswer(invocation -> {
+
+                    Pageable pageable = invocation.getArgument(1);
+
+                    return new PageImpl<>(
+                            List.of(first, second), pageable, 7);
+                });
+
+        RecipePageResponse response =
+                recipeService.getRecipesByAuthor("testuser", 1, 2);
+
+        assertEquals(1, response.page());
+        assertEquals(2, response.size());
+        assertEquals(7L, response.totalElements());
+        assertEquals(4, response.totalPages());
+        assertFalse(response.last());
+
+        ArgumentCaptor<Pageable> captor =
+                ArgumentCaptor.forClass(Pageable.class);
+
+        verify(recipeRepository)
+                .findByAuthorId(eq(1L), captor.capture());
+
+        Pageable pageable = captor.getValue();
+
+        assertEquals(1, pageable.getPageNumber());
+        assertEquals(2, pageable.getPageSize());
+
+        assertEquals(
+                Sort.Direction.DESC,
+                pageable.getSort()
+                        .getOrderFor("createdAt")
+                        .getDirection());
+
+        assertEquals(
+                Sort.Direction.DESC,
+                pageable.getSort()
+                        .getOrderFor("id")
+                        .getDirection());
+    }
+
+    @Test
+    public void getRecipesForAuthorWithoutRecipes() {
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(author));
+
+        when(recipeRepository.findByAuthorId(
+                eq(1L), any(Pageable.class)))
+                .thenAnswer(invocation ->
+                        Page.empty(invocation.getArgument(1)));
+
+        RecipePageResponse response =
+                recipeService.getRecipesByAuthor("testuser", 0, 6);
+
+        assertTrue(response.content().isEmpty());
+        assertEquals(0L, response.totalElements());
+        assertEquals(0, response.totalPages());
+        assertTrue(response.last());
+    }
+
+    @Test
+    public void getRecipesForUnknownAuthor() {
+
+        when(userRepository.findByUsername("unknown"))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipesByAuthor(
+                        "unknown", 0, 6));
+
+        assertEquals(HttpStatus.NOT_FOUND,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
+    }
+
+    @Test
+    public void getRecipesForInactiveAuthor() {
+
+        author.setActive(false);
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(author));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipesByAuthor(
+                        "testuser", 0, 6));
+
+        assertEquals(HttpStatus.NOT_FOUND,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
+    }
+
+    @Test
+    public void getRecipesWithNegativePage() {
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipesByAuthor(
+                        "testuser", -1, 6));
+
+        assertEquals(HttpStatus.BAD_REQUEST,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
+    }
+
+    @Test
+    public void getRecipesWithZeroPageSize() {
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipesByAuthor(
+                        "testuser", 0, 0));
+
+        assertEquals(HttpStatus.BAD_REQUEST,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
+    }
+
+    @Test
+    public void getRecipesWithExcessivePageSize() {
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipesByAuthor(
+                        "testuser", 0, 51));
+
+        assertEquals(HttpStatus.BAD_REQUEST,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
     }
 }

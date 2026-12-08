@@ -21,6 +21,12 @@ import backend.repository.RecipeRepository;
 import backend.repository.RecipeTypeRepository;
 import backend.repository.UserRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
+import backend.dto.RecipePageResponse;
+
 @Service
 public class RecipeService {
 
@@ -112,6 +118,45 @@ public class RecipeService {
         }
 
         return recipeType;
+    }
+
+    @Transactional(readOnly = true)
+    public RecipePageResponse getRecipesByAuthor(
+            String username, int page, int size) {
+
+        if (page < 0 || size < 1 || size > 50) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Neispravni parametri paginacije.");
+        }
+
+        User author = userRepository.findByUsername(username)
+                .filter(User::isActive)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Korisnik nije pronađen."));
+
+        PageRequest pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+
+        Page<RecipeResponse> recipes = recipeRepository
+                .findByAuthorId(author.getId(), pageable)
+                .map(this::toRecipeResponse);
+
+        return new RecipePageResponse(
+                recipes.getContent(),
+                recipes.getNumber(),
+                recipes.getSize(),
+                recipes.getTotalElements(),
+                recipes.getTotalPages(),
+                recipes.isLast()
+        );
     }
 
     public Resource getRecipeImage(Long id) {

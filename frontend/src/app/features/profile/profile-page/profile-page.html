@@ -1,22 +1,36 @@
 <section class="profile-page">
 
   @if (loading()) {
+
     <p class="status-message">Učitavanje profila...</p>
+
   } @else if (error()) {
-    <p class="error-message" role="alert">{{ error() }}</p>
+
+    <p class="error-message" role="alert">
+      {{ error() }}
+    </p>
+
   } @else if (profile(); as user) {
 
     <article class="profile-card">
 
       <div class="profile-avatar">
+
         @if (imageUrl(); as image) {
+
           <img
             [src]="image"
             alt="Profilna slika"
           />
+
         } @else {
-          <span>{{ user.username.charAt(0).toUpperCase() }}</span>
+
+          <span>
+            {{ user.username.charAt(0).toUpperCase() }}
+          </span>
+
         }
+
       </div>
 
       <div class="profile-info">
@@ -26,12 +40,14 @@
           <h1>{{ user.username }}</h1>
 
           @if (isOwnProfile()) {
+
             <a
               class="edit-profile-button"
               routerLink="/profile/edit"
             >
               Izmeni profil
             </a>
+
           }
 
         </div>
@@ -41,20 +57,156 @@
         </p>
 
         <div class="recipe-count">
+
           <strong>{{ user.publishedRecipeCount }}</strong>
+
           <span>Objavljeni recepti</span>
+
         </div>
 
         @if (user.biography) {
+
           <div class="biography">
+
             <h2>O korisniku</h2>
+
             <p>{{ user.biography }}</p>
+
           </div>
+
         }
 
       </div>
 
     </article>
+
+    <!-- Recepti autora -->
+
+    <section class="profile-recipes">
+
+      <div class="recipes-header">
+
+        <h2>
+          {{ isOwnProfile() ? 'Moji recepti' : 'Recepti korisnika' }}
+        </h2>
+
+        @if (isOwnProfile()) {
+
+          <a
+            class="add-recipe-button"
+            routerLink="/recipes/new"
+          >
+            + Novi recept
+          </a>
+
+        }
+
+      </div>
+
+      @if (recipesError()) {
+
+        <p class="error-message" role="alert">
+          {{ recipesError() }}
+        </p>
+
+      }
+
+      @if (
+        recipes().length === 0 &&
+        !recipesLoading() &&
+        !recipesError()
+      ) {
+
+        <div class="empty-recipes">
+
+          @if (isOwnProfile()) {
+
+            <p>Još uvek nemaš objavljenih recepata.</p>
+
+            <a
+              class="add-recipe-button"
+              routerLink="/recipes/new"
+            >
+              Kreiraj prvi recept
+            </a>
+
+          } @else {
+
+            <p>Ovaj korisnik još nema objavljenih recepata.</p>
+
+          }
+
+        </div>
+
+      }
+
+      <div class="profile-recipe-grid">
+
+        @for (recipe of recipes(); track recipe.id) {
+
+          <div class="profile-recipe-item">
+
+            <app-recipe-card
+              [recipe]="recipe"
+            />
+
+            @if (isOwnProfile()) {
+
+              <div class="recipe-actions">
+
+                <button
+                  type="button"
+                  class="edit-recipe-button"
+                  title="Izmena recepta još nije dostupna"
+                  disabled
+                >
+                  Izmeni
+                </button>
+
+                <button
+                  type="button"
+                  class="delete-recipe-button"
+                  title="Brisanje recepta još nije dostupno"
+                  disabled
+                >
+                  Obriši
+                </button>
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+      </div>
+
+      @if (recipesLoading()) {
+
+        <p class="status-message recipes-status">
+          Učitavanje recepata...
+        </p>
+
+      }
+
+      @if (hasMoreRecipes() && !recipesLoading()) {
+
+        <div class="load-more-container">
+
+          <button
+            type="button"
+            class="load-more-button"
+            (click)="loadMoreRecipes()"
+          >
+            {{ recipesError() ? 'Pokušaj ponovo' : 'Učitaj još' }}
+          </button>
+
+        </div>
+
+      }
+
+    </section>
 
   }
 
