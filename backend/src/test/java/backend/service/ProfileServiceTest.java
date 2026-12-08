@@ -17,6 +17,7 @@ import backend.dto.UpdateProfileRequest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import backend.repository.RecipeRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class ProfileServiceTest {
@@ -26,6 +27,9 @@ public class ProfileServiceTest {
 
     @Mock
     private ProfileImageService profileImageService;
+
+    @Mock
+    private RecipeRepository recipeRepository;
 
     @InjectMocks
     private ProfileService profileService;
@@ -43,6 +47,9 @@ public class ProfileServiceTest {
         when(userRepository.findByUsername("testuser"))
                 .thenReturn(Optional.of(user));
 
+        when(recipeRepository.countByAuthorId(1L))
+        .thenReturn(3L);
+
         ProfileResponse response =
                 profileService.getProfile("testuser");
 
@@ -51,9 +58,9 @@ public class ProfileServiceTest {
         assertEquals("Serbia", response.getRegion());
         assertEquals("I love cooking.", response.getBiography());
         assertNull(response.getProfileImageUrl());
-        assertEquals(0L, response.getPublishedRecipeCount());
-
+        assertEquals(3L, response.getPublishedRecipeCount());
         verify(userRepository).findByUsername("testuser");
+        verify(recipeRepository).countByAuthorId(1L);
     }
 
     @Test

@@ -14,18 +14,23 @@ import backend.dto.ProfileResponse;
 import backend.dto.UpdateProfileRequest;
 import backend.entity.User;
 import backend.repository.UserRepository;
+import backend.repository.RecipeRepository;
 
 @Service
 public class ProfileService {
 
     private final UserRepository userRepository;
     private final ProfileImageService profileImageService;
+    private final RecipeRepository recipeRepository;
 
-    public ProfileService(UserRepository userRepository,
-            ProfileImageService profileImageService) {
+    public ProfileService(
+            UserRepository userRepository,
+            ProfileImageService profileImageService,
+            RecipeRepository recipeRepository) {
 
         this.userRepository = userRepository;
         this.profileImageService = profileImageService;
+        this.recipeRepository = recipeRepository;
     }
 
     public ProfileResponse getProfile(String username) {
@@ -89,8 +94,8 @@ public class ProfileService {
 
     private ProfileResponse toProfileResponse(User user) {
 
-        // TODO: Count published recipes when Recipe is implemented.
-        long publishedRecipeCount = 0;
+        long publishedRecipeCount =
+                recipeRepository.countByAuthorId(user.getId());
 
         String profileImageUrl = null;
 
