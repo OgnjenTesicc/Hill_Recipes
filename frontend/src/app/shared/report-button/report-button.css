@@ -1,17 +1,28 @@
 .report-button {
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border: 2px solid var(--app-primary);
   border-radius: 999px;
-  background: transparent;
-  color: var(--app-muted);
+  background: var(--app-surface);
+  color: var(--app-primary);
   font: 800 14px 'Nunito', system-ui, sans-serif;
   cursor: pointer;
 }
 
+.report-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .report-button:hover {
-  background: var(--app-border);
-  color: var(--app-text);
+  background: var(--app-primary);
+  color: #fff;
 }
 
 .report-button:focus-visible {
