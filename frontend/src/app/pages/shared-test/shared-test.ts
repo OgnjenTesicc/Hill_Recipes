@@ -6,6 +6,7 @@ import { RecipeCard } from '../../shared/recipe-card/recipe-card';
 import { IngredientPicker } from '../../shared/ingredient-picker/ingredient-picker';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { AdminTable } from '../../shared/admin-table/admin-table';
+import { ReportButton } from '../../shared/report-button/report-button';
 
 @Component({
   imports: [
@@ -14,6 +15,7 @@ import { AdminTable } from '../../shared/admin-table/admin-table';
     RecipeCard,
     IngredientPicker,
     AdminTable,
+    ReportButton,
   ],
   selector: 'app-shared-test',
   styleUrl: './shared-test.css',
