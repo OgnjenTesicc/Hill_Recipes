@@ -1,0 +1,56 @@
+<section class="my-reports">
+  <h1>Moje prijave sadržaja</h1>
+  <p class="subtitle">Prijave koje ste poslali. Dok je prijava nova, možete je povući.</p>
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje prijava...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (reports().length === 0) {
+    <p class="status-message">Još niste poslali nijednu prijavu.</p>
+  } @else {
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Sadržaj</th>
+              <th>Vrsta</th>
+              <th>Razlog</th>
+              <th>Poslato</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (report of reports(); track report.id) {
+              <tr>
+                <td class="content-name">{{ contentName(report) }}</td>
+                <td>{{ contentLabels[report.contentType] }}</td>
+                <td class="reason">{{ report.reason }}</td>
+                <td class="date">{{ report.createdAt | date: 'dd.MM.yyyy.' }}</td>
+                <td>
+                  <span class="chip" [class]="'chip-' + report.status.toLowerCase()">
+                    {{ statusLabels[report.status] }}
+                  </span>
+                </td>
+                <td class="action">
+                  @if (canWithdraw(report)) {
+                    <button
+                      type="button"
+                      class="withdraw-button"
+                      [disabled]="withdrawingId() === report.id"
+                      (click)="withdraw(report)"
+                    >
+                      Povuci
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

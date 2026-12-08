@@ -61,6 +61,12 @@ export const routes: Routes = [
       import('./features/notifications/notifications-module').then(m => m.NotificationsModule)
   },
   {
+    path: 'reports',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./features/reports/reports-module').then(m => m.ReportsModule)
+  },
+  {
     path: 'admin',
     canActivate: [adminGuard],
     loadChildren: () =>
