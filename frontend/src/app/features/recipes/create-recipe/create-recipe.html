@@ -1,0 +1,453 @@
+<section class="create-recipe-page">
+
+  <article class="create-recipe-card">
+
+    <h1>Kreiranje recepta</h1>
+
+    <p class="subtitle">
+      Podeli svoj omiljeni recept sa drugim korisnicima.
+    </p>
+
+    @if (error()) {
+      <p class="error-message" role="alert">
+        {{ error() }}
+      </p>
+    }
+
+    @if (loading()) {
+
+      <p class="status-message">
+        Učitavanje podataka...
+      </p>
+
+    } @else {
+
+      <mat-stepper [linear]="true" #stepper>
+
+        <!-- Korak 1: Osnovni podaci -->
+
+        <mat-step [stepControl]="form">
+
+          <ng-template matStepLabel>
+            Osnovni podaci
+          </ng-template>
+
+          <form [formGroup]="form">
+
+            <div class="step-content">
+
+              <h2>Osnovni podaci recepta</h2>
+
+              <mat-form-field appearance="outline"
+                              class="full-width">
+
+                <mat-label>Naziv recepta</mat-label>
+
+                <input
+                  matInput
+                  formControlName="name"
+                  placeholder="Unesi naziv recepta"
+                />
+
+                @if (
+                  form.controls.name.hasError('required') ||
+                  form.controls.name.hasError('pattern')
+                ) {
+                  <mat-error>
+                    Naziv recepta je obavezan.
+                  </mat-error>
+                }
+
+                @if (form.controls.name.hasError('maxlength')) {
+                  <mat-error>
+                    Naziv može imati najviše 255 karaktera.
+                  </mat-error>
+                }
+
+              </mat-form-field>
+
+              <div class="fields-grid">
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Tip obroka</mat-label>
+
+                  <mat-select formControlName="mealTypeId">
+
+                    @for (type of mealTypes(); track type.id) {
+                      <mat-option [value]="type.id">
+                        {{ type.name }}
+                      </mat-option>
+                    }
+
+                  </mat-select>
+
+                  <mat-error>
+                    Tip obroka je obavezan.
+                  </mat-error>
+
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Tip jela</mat-label>
+
+                  <mat-select formControlName="dishTypeId">
+
+                    @for (type of dishTypes(); track type.id) {
+                      <mat-option [value]="type.id">
+                        {{ type.name }}
+                      </mat-option>
+                    }
+
+                  </mat-select>
+
+                  <mat-error>
+                    Tip jela je obavezan.
+                  </mat-error>
+
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Tip ishrane</mat-label>
+
+                  <mat-select formControlName="dietTypeId">
+
+                    @for (type of dietTypes(); track type.id) {
+                      <mat-option [value]="type.id">
+                        {{ type.name }}
+                      </mat-option>
+                    }
+
+                  </mat-select>
+
+                  <mat-error>
+                    Tip ishrane je obavezan.
+                  </mat-error>
+
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Broj porcija</mat-label>
+
+                  <input
+                    matInput
+                    type="number"
+                    min="1"
+                    step="1"
+                    formControlName="servings"
+                  />
+
+                  <mat-error>
+                    Unesi ispravan pozitivan ceo broj.
+                  </mat-error>
+
+                </mat-form-field>
+
+              </div>
+
+              <mat-form-field appearance="outline"
+                              class="full-width">
+
+                <mat-label>
+                  Ukupno vreme pripreme (min)
+                </mat-label>
+
+                <input
+                  matInput
+                  type="number"
+                  min="1"
+                  step="1"
+                  formControlName="preparationTime"
+                />
+
+                <mat-error>
+                  Unesi ispravno vreme pripreme u minutima.
+                </mat-error>
+
+              </mat-form-field>
+
+              <div class="image-section">
+
+                <h3>Glavna fotografija *</h3>
+
+                @if (imageUrl(); as image) {
+
+                  <div class="image-preview">
+
+                    <img
+                      [src]="image"
+                      alt="Pregled fotografije recepta"
+                    />
+
+                  </div>
+
+                }
+
+                <div
+                  class="drop-zone"
+                  [class.dragging]="dragging()"
+                  (dragover)="onDragOver($event)"
+                  (dragleave)="onDragLeave($event)"
+                  (drop)="onDrop($event)"
+                >
+
+                  <p class="drop-title">
+                    Prevuci fotografiju ovde
+                  </p>
+
+                  <p class="drop-description">
+                    ili izaberi fajl sa računara
+                  </p>
+
+                  <input
+                    #fileInput
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    (change)="onFileSelected($event)"
+                    hidden
+                  />
+
+                  <button
+                    mat-flat-button
+                    type="button"
+                    (click)="fileInput.click()"
+                  >
+                    Izaberi sliku
+                  </button>
+
+                  <p class="file-hint">
+                    JPG ili PNG · maksimalno 5 MB
+                  </p>
+
+                  @if (selectedFileName()) {
+
+                    <p class="selected-file">
+                      {{ selectedFileName() }}
+                    </p>
+
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="removeImage()"
+                    >
+                      Ukloni sliku
+                    </button>
+
+                  }
+
+                </div>
+
+                @if (imageError()) {
+
+                  <p class="field-error" role="alert">
+                    {{ imageError() }}
+                  </p>
+
+                } @else if (
+                  form.controls.image.touched &&
+                  form.controls.image.invalid
+                ) {
+
+                  <p class="field-error">
+                    Glavna fotografija je obavezna.
+                  </p>
+
+                }
+
+              </div>
+
+              <div class="form-actions">
+
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="cancel()"
+                >
+                  Otkaži
+                </button>
+
+                <button
+                  mat-flat-button
+                  matStepperNext
+                  type="button"
+                  (click)="form.markAllAsTouched()"
+                >
+                  Dalje
+                </button>
+
+              </div>
+
+            </div>
+
+          </form>
+
+        </mat-step>
+
+        <!-- Korak 2: Sastojci -->
+
+        <mat-step>
+
+          <ng-template matStepLabel>
+            Sastojci
+          </ng-template>
+
+          <div class="step-content">
+
+            <h2>Sastojci recepta</h2>
+
+            <p class="placeholder-message">
+              Unos sastojaka biće dostupan u narednom sprintu.
+            </p>
+
+            <div class="form-actions">
+
+              <button
+                mat-stroked-button
+                matStepperPrevious
+                type="button"
+              >
+                Nazad
+              </button>
+
+              <button
+                mat-flat-button
+                matStepperNext
+                type="button"
+              >
+                Dalje
+              </button>
+
+            </div>
+
+          </div>
+
+        </mat-step>
+
+        <!-- Korak 3: Priprema -->
+
+        <mat-step>
+
+          <ng-template matStepLabel>
+            Koraci pripreme
+          </ng-template>
+
+          <div class="step-content">
+
+            <h2>Koraci pripreme</h2>
+
+            <p class="placeholder-message">
+              Unos koraka pripreme biće dostupan
+              u narednom sprintu.
+            </p>
+
+            <div class="form-actions">
+
+              <button
+                mat-stroked-button
+                matStepperPrevious
+                type="button"
+              >
+                Nazad
+              </button>
+
+              <button
+                mat-flat-button
+                matStepperNext
+                type="button"
+              >
+                Dalje
+              </button>
+
+            </div>
+
+          </div>
+
+        </mat-step>
+
+        <!-- Korak 4: Mediji i poreklo -->
+
+        <mat-step>
+
+          <ng-template matStepLabel>
+            Mediji i poreklo
+          </ng-template>
+
+          <div class="step-content">
+
+            <h2>Mediji i poreklo</h2>
+
+            <p class="placeholder-message">
+              Dodatne fotografije, video i poreklo recepta
+              biće dostupni naknadno.
+            </p>
+
+            <div class="recipe-summary">
+
+              <h3>Pregled osnovnih podataka</h3>
+
+              <p>
+                <strong>Naziv:</strong>
+                {{ form.controls.name.value }}
+              </p>
+
+              <p>
+                <strong>Broj porcija:</strong>
+                {{ form.controls.servings.value }}
+              </p>
+
+              <p>
+                <strong>Vreme pripreme:</strong>
+                {{ form.controls.preparationTime.value }} min
+              </p>
+
+              @if (imageUrl(); as image) {
+
+                <div class="image-preview">
+
+                  <img
+                    [src]="image"
+                    alt="Glavna fotografija recepta"
+                  />
+
+                </div>
+
+              }
+
+            </div>
+
+            <div class="form-actions">
+
+              <button
+                mat-stroked-button
+                matStepperPrevious
+                type="button"
+                [disabled]="saving()"
+              >
+                Nazad
+              </button>
+
+              <button
+                mat-flat-button
+                type="button"
+                (click)="saveRecipe()"
+                [disabled]="saving() || form.invalid"
+              >
+                {{ saving() ? 'Čuvanje...' : 'Sačuvaj recept' }}
+              </button>
+
+            </div>
+
+          </div>
+
+        </mat-step>
+
+      </mat-stepper>
+
+    }
+
+  </article>
+
+</section>
