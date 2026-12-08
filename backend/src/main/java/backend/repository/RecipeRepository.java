@@ -11,4 +11,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     Page<Recipe> findByAuthorId(Long authorId, Pageable pageable);
 
     long countByAuthorId(Long authorId);
+
+    // Search by name: case-insensitive, the name only has to contain the text.
+    Page<Recipe> findByNameContainingIgnoreCase(String name, Pageable pageable);
 }
