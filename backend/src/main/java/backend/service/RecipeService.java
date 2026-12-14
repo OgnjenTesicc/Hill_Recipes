@@ -26,6 +26,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 import backend.dto.RecipePageResponse;
+import backend.dto.RecipeDetailsResponse;
 
 @Service
 public class RecipeService {
@@ -156,6 +157,29 @@ public class RecipeService {
                 recipes.getTotalElements(),
                 recipes.getTotalPages(),
                 recipes.isLast()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public RecipeDetailsResponse getRecipeById(Long id) {
+
+        Recipe recipe = recipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return new RecipeDetailsResponse(
+                recipe.getId(),
+                recipe.getName(),
+                recipe.getAuthor().getUsername(),
+                recipe.getMealType().getName(),
+                recipe.getDishType().getName(),
+                recipe.getDietType().getName(),
+                recipe.getServings(),
+                recipe.getPreparationTime(),
+                "/api/recipes/" + recipe.getId() + "/image",
+                recipe.getAuthorRegion(),
+                recipe.getCreatedAt()
         );
     }
 

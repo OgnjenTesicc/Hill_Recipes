@@ -48,3 +48,17 @@ export interface RecipePageResponse {
   totalPages: number;
   last: boolean;
 }
+
+export interface RecipeDetailsResponse {
+  id: number;
+  name: string;
+  authorUsername: string;
+  mealType: string;
+  dishType: string;
+  dietType: string;
+  servings: number;
+  preparationTime: number;
+  mainImageUrl: string;
+  authorRegion: string | null;
+  createdAt: string;
+}

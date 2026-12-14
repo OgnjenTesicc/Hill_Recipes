@@ -37,6 +37,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import backend.dto.RecipePageResponse;
+import backend.dto.RecipeDetailsResponse;
 
 @ExtendWith(MockitoExtension.class)
 public class RecipeServiceTest {
@@ -513,5 +514,55 @@ public class RecipeServiceTest {
                 exception.getStatusCode());
 
         verifyNoInteractions(recipeRepository);
+    }
+
+    @Test
+    public void getRecipeByIdSuccessfully() {
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+
+        recipe.getMealType().setName("Dorucak");
+        recipe.getDishType().setName("Palacinke");
+        recipe.getDietType().setName("Vegetarijanska");
+
+        when(recipeRepository.findById(10L))
+                .thenReturn(Optional.of(recipe));
+
+        RecipeDetailsResponse response =
+                recipeService.getRecipeById(10L);
+
+        assertEquals(10L, response.id());
+        assertEquals("Palacinke", response.name());
+        assertEquals("testuser", response.authorUsername());
+        assertEquals("Dorucak", response.mealType());
+        assertEquals("Palacinke", response.dishType());
+        assertEquals("Vegetarijanska", response.dietType());
+        assertEquals(4, response.servings());
+        assertEquals(30, response.preparationTime());
+        assertEquals("Vojvodina", response.authorRegion());
+        assertEquals("/api/recipes/10/image",
+                response.mainImageUrl());
+        assertEquals(recipe.getCreatedAt(), response.createdAt());
+
+        verify(recipeRepository).findById(10L);
+    }
+
+    @Test
+    public void getRecipeByIdNotFound() {
+
+        when(recipeRepository.findById(999L))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipeById(999L));
+
+        assertEquals(HttpStatus.NOT_FOUND,
+                exception.getStatusCode());
+
+        assertEquals("Recept nije pronađen.",
+                exception.getReason());
+
+        verify(recipeRepository).findById(999L);
     }
 }

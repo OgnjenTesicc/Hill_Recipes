@@ -10,7 +10,8 @@ import {
   RecipeTypeKind,
   CreateRecipeRequest,
   RecipeResponse,
-  RecipePageResponse
+  RecipePageResponse,
+  RecipeDetailsResponse
 } from '../../shared/models/recipe';
 
 @Service()
@@ -88,6 +89,12 @@ export class RecipeService {
       }
     );
   }
+
+  getRecipeById(id: number): Observable<RecipeDetailsResponse> {
+  return this.http.get<RecipeDetailsResponse>(
+    `${API_URL}/recipes/${id}`
+  );
+}
 
   getRecipeImage(id: number): Observable<Blob> {
 

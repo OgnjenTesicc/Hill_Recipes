@@ -14,7 +14,8 @@ import {
   RecipeResponse,
   RecipeType,
   RecipeTypeKind,
-  RecipePageResponse
+  RecipePageResponse,
+  RecipeDetailsResponse
 } from '../../shared/models/recipe';
 
 describe('RecipeService', () => {
@@ -241,4 +242,57 @@ it('should retrieve the main recipe image as a blob', () => {
 
   request.flush(image);
 });
+
+it('should retrieve recipe details from the server', () => {
+
+  const details: RecipeDetailsResponse = {
+    id: 1,
+    name: 'Palacinke',
+    authorUsername: 'marko',
+    mealType: 'Dorucak',
+    dishType: 'Palacinke',
+    dietType: 'Vegetarijanska',
+    servings: 4,
+    preparationTime: 30,
+    mainImageUrl: '/api/recipes/1/image',
+    authorRegion: 'Vojvodina',
+    createdAt: '2026-12-14T12:00:00'
+  };
+
+  service.getRecipeById(1).subscribe(response => {
+    expect(response).toEqual(details);
+  });
+
+  const request = httpMock.expectOne(
+    `${API_URL}/recipes/1`
+  );
+
+  expect(request.request.method).toBe('GET');
+
+  request.flush(details);
+});
+
+it('should return 404 when the recipe does not exist', () => {
+
+  service.getRecipeById(999).subscribe({
+    next: () => {
+      throw new Error('Expected an error');
+    },
+    error: error => {
+      expect(error.status).toBe(404);
+    }
+  });
+
+  const request = httpMock.expectOne(
+    `${API_URL}/recipes/999`
+  );
+
+  expect(request.request.method).toBe('GET');
+
+  request.flush('Recept nije pronađen.', {
+    status: 404,
+    statusText: 'Not Found'
+  });
+});
+
 });
