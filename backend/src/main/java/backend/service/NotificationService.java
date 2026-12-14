@@ -1,9 +1,11 @@
 package backend.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.NotificationMessage;
@@ -53,5 +55,18 @@ public class NotificationService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Korisnik nije pronađen"));
 
         return send(recipient, type, message);
+    }
+
+    /** Returns only the notifications of the given user, the newest first. */
+    @Transactional(readOnly = true)
+    public List<NotificationMessage> getMyNotifications(String username) {
+        return notificationRepository.findByRecipientUsernameOrderByCreatedAtDescIdDesc(username).stream()
+                .map(NotificationMessage::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long countUnread(String username) {
+        return notificationRepository.countByRecipientUsernameAndReadFalse(username);
     }
 }

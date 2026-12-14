@@ -2,7 +2,7 @@ import { inject, Service } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs';
+import { filter, Subject } from 'rxjs';
 
 import { AuthService } from './auth';
 import { AppNotification } from '../../shared/models/notification';
@@ -17,6 +17,9 @@ export class NotificationSocketService {
   private auth = inject(AuthService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
+
+  // Every notification that arrives, for the pages that show or count them.
+  readonly received = new Subject<AppNotification>();
 
   private socket: WebSocket | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -75,6 +78,7 @@ export class NotificationSocketService {
       const notification = JSON.parse(data) as AppNotification;
       if (typeof notification.message === 'string' && notification.message !== '') {
         this.snackBar.open(notification.message, 'OK', { duration: SNACKBAR_DURATION_MS });
+        this.received.next(notification);
       }
     } catch {
       // ignore messages that are not valid JSON

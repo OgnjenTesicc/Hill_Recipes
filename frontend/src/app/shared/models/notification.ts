@@ -12,3 +12,11 @@ export interface AppNotification {
   createdAt: string;
   read: boolean;
 }
+
+export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
+  GENERAL: 'Obaveštenje',
+  REPORT: 'Prijava sadržaja',
+  INGREDIENT_EXPIRY: 'Rok trajanja',
+  SHOPPING_REMINDER: 'Kupovina',
+  CATEGORY_PROPOSAL: 'Predlog kategorije',
+};
