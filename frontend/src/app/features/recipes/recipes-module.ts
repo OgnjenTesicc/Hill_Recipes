@@ -11,11 +11,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { RecipesRoutingModule } from './recipes-routing-module';
 import { SharedModule } from '../../shared/shared-module';
 import { CreateRecipe } from './create-recipe/create-recipe';
+import { RecipeDetails } from './recipe-details/recipe-details';
 
 @NgModule({
-  declarations: [
-    CreateRecipe
-  ],
+  declarations: [CreateRecipe, RecipeDetails],
   imports: [
     CommonModule,
     RecipesRoutingModule,
@@ -25,7 +24,7 @@ import { CreateRecipe } from './create-recipe/create-recipe';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule
+    MatSelectModule,
   ],
 })
 export class RecipesModule {}

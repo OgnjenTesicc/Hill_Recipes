@@ -1,0 +1,80 @@
+<main class="recipe-details-page">
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje recepta...</p>
+  } @else if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  } @else if (recipe(); as r) {
+
+    <article class="recipe-details-card">
+
+      <header class="recipe-header">
+
+        <h1>{{ r.name }}</h1>
+
+        <p class="recipe-author">
+          Autor: {{ r.authorUsername }}
+        </p>
+
+        @if (r.authorRegion) {
+          <p class="recipe-region">
+            Region autora: {{ r.authorRegion }}
+          </p>
+        }
+
+      </header>
+
+      @if (imageUrl(); as image) {
+        <div class="recipe-image">
+          <img [src]="image" [alt]="r.name" />
+        </div>
+      }
+
+      <section class="recipe-information">
+
+        <h2>Osnovni podaci</h2>
+
+        <div class="recipe-stats">
+
+          <div class="stat-item">
+            <span>Vreme pripreme</span>
+            <strong>{{ r.preparationTime }} min</strong>
+          </div>
+
+          <div class="stat-item">
+            <span>Broj porcija</span>
+            <strong>{{ r.servings }}</strong>
+          </div>
+
+        </div>
+
+        <div class="recipe-types">
+
+          <div class="type-item">
+            <span>Tip obroka</span>
+            <strong>{{ r.mealType }}</strong>
+          </div>
+
+          <div class="type-item">
+            <span>Tip jela</span>
+            <strong>{{ r.dishType }}</strong>
+          </div>
+
+          <div class="type-item">
+            <span>Tip ishrane</span>
+            <strong>{{ r.dietType }}</strong>
+          </div>
+
+        </div>
+
+      </section>
+
+      <footer class="recipe-footer">
+        Objavljeno: {{ r.createdAt | date:'dd.MM.yyyy.' }}
+      </footer>
+
+    </article>
+
+  }
+
+</main>

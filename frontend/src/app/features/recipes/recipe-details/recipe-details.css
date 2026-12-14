@@ -1,0 +1,150 @@
+.recipe-details-page {
+  max-width: 1000px;
+  margin: 48px auto;
+  padding: 0 24px;
+}
+
+.recipe-details-card {
+  padding: 40px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.recipe-header {
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+
+.recipe-header h1 {
+  margin: 0 0 12px;
+  font-family: var(--app-font-display);
+  font-size: 36px;
+  color: var(--app-text);
+}
+
+.recipe-author {
+  margin: 0 0 8px;
+  color: var(--app-primary);
+  font-weight: 700;
+}
+
+.recipe-region {
+  margin: 0;
+  color: var(--app-muted);
+}
+
+.recipe-image {
+  margin-bottom: 32px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--app-background);
+}
+
+.recipe-image img {
+  display: block;
+  width: 100%;
+  max-height: 450px;
+  object-fit: contain;
+}
+
+.recipe-information h2 {
+  margin: 0 0 24px;
+  font-family: var(--app-font-display);
+  font-size: 26px;
+  color: var(--app-text);
+}
+
+.recipe-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: var(--app-background);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+
+.stat-item span {
+  color: var(--app-muted);
+}
+
+.stat-item strong {
+  font-size: 26px;
+  color: var(--app-primary);
+}
+
+.recipe-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.type-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.type-item span {
+  font-size: 14px;
+  color: var(--app-muted);
+}
+
+.type-item strong {
+  color: var(--app-secondary);
+}
+
+.recipe-footer {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-size: 14px;
+}
+
+.status-message {
+  text-align: center;
+  color: var(--app-muted);
+}
+
+.error-message {
+  padding: 24px;
+  text-align: center;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  color: var(--app-error);
+}
+
+@media (max-width: 600px) {
+  .recipe-details-page {
+    margin: 24px auto;
+    padding: 0 12px;
+  }
+
+  .recipe-details-card {
+    padding: 20px;
+  }
+
+  .recipe-header h1 {
+    font-size: 28px;
+  }
+
+  .recipe-stats,
+  .recipe-types {
+    grid-template-columns: 1fr;
+  }
+}

@@ -20,6 +20,7 @@ import backend.dto.RecipeResponse;
 import backend.service.RecipeService;
 import jakarta.validation.Valid;
 import backend.dto.RecipePageResponse;
+import backend.dto.RecipeDetailsResponse;
 
 @RestController
 @RequestMapping("/api/recipes")
@@ -59,6 +60,13 @@ public class RecipeController {
         return ResponseEntity.ok(
                 recipeService.getRecipesByAuthor(
                         username, page, size));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<RecipeDetailsResponse> getRecipeById(
+            @PathVariable("id") Long id) {
+
+        return ResponseEntity.ok(recipeService.getRecipeById(id));
     }
 
     @GetMapping("/{id}/image")
