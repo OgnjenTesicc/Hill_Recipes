@@ -1,8 +1,11 @@
+
 package backend.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +15,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -20,24 +28,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.CreateRecipeRequest;
 import backend.dto.RecipeResponse;
+import backend.dto.RecipePageResponse;
+import backend.dto.RecipeDetailsResponse;
 import backend.entity.Recipe;
 import backend.entity.RecipeType;
 import backend.entity.RecipeTypeKind;
+import backend.entity.Role;
 import backend.entity.User;
 import backend.repository.RecipeRepository;
 import backend.repository.RecipeTypeRepository;
 import backend.repository.UserRepository;
-
-import java.time.LocalDateTime;
-import java.util.List;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-
-import backend.dto.RecipePageResponse;
-import backend.dto.RecipeDetailsResponse;
 
 @ExtendWith(MockitoExtension.class)
 public class RecipeServiceTest {
@@ -107,6 +107,39 @@ public class RecipeServiceTest {
         when(recipeTypeRepository.findById(3L))
                 .thenReturn(Optional.of(
                         createType(3L, RecipeTypeKind.DIET)));
+    }
+
+    private Recipe createTestRecipe(Long id, String name) {
+
+        Recipe recipe = new Recipe();
+
+        recipe.setId(id);
+        recipe.setName(name);
+        recipe.setAuthor(author);
+        recipe.setMealType(createType(1L, RecipeTypeKind.MEAL));
+        recipe.setDishType(createType(2L, RecipeTypeKind.DISH));
+        recipe.setDietType(createType(3L, RecipeTypeKind.DIET));
+        recipe.setServings(4);
+        recipe.setPreparationTime(30);
+        recipe.setMainImagePath("recipe.png");
+        recipe.setAuthorRegion("Vojvodina");
+        recipe.setCreatedAt(LocalDateTime.now());
+
+        return recipe;
+    }
+
+    private User createAdmin() {
+
+        Role role = new Role();
+        role.setName("ADMIN");
+
+        User admin = new User();
+        admin.setId(2L);
+        admin.setUsername("admin");
+        admin.setActive(true);
+        admin.setRole(role);
+
+        return admin;
     }
 
     @Test
@@ -313,25 +346,6 @@ public class RecipeServiceTest {
         }
     }
 
-    private Recipe createTestRecipe(Long id, String name) {
-
-        Recipe recipe = new Recipe();
-
-        recipe.setId(id);
-        recipe.setName(name);
-        recipe.setAuthor(author);
-        recipe.setMealType(createType(1L, RecipeTypeKind.MEAL));
-        recipe.setDishType(createType(2L, RecipeTypeKind.DISH));
-        recipe.setDietType(createType(3L, RecipeTypeKind.DIET));
-        recipe.setServings(4);
-        recipe.setPreparationTime(30);
-        recipe.setMainImagePath("recipe.png");
-        recipe.setAuthorRegion("Vojvodina");
-        recipe.setCreatedAt(LocalDateTime.now());
-
-        return recipe;
-    }
-
     @Test
     public void getRecipesByAuthorSuccessfully() {
 
@@ -340,7 +354,7 @@ public class RecipeServiceTest {
         when(userRepository.findByUsername("testuser"))
                 .thenReturn(Optional.of(author));
 
-        when(recipeRepository.findByAuthorId(
+        when(recipeRepository.findByAuthorIdAndRemovedFalse(
                 eq(1L), any(Pageable.class)))
                 .thenAnswer(invocation -> {
 
@@ -375,7 +389,7 @@ public class RecipeServiceTest {
         when(userRepository.findByUsername("testuser"))
                 .thenReturn(Optional.of(author));
 
-        when(recipeRepository.findByAuthorId(
+        when(recipeRepository.findByAuthorIdAndRemovedFalse(
                 eq(1L), any(Pageable.class)))
                 .thenAnswer(invocation -> {
 
@@ -398,7 +412,7 @@ public class RecipeServiceTest {
                 ArgumentCaptor.forClass(Pageable.class);
 
         verify(recipeRepository)
-                .findByAuthorId(eq(1L), captor.capture());
+                .findByAuthorIdAndRemovedFalse(eq(1L), captor.capture());
 
         Pageable pageable = captor.getValue();
 
@@ -424,7 +438,7 @@ public class RecipeServiceTest {
         when(userRepository.findByUsername("testuser"))
                 .thenReturn(Optional.of(author));
 
-        when(recipeRepository.findByAuthorId(
+        when(recipeRepository.findByAuthorIdAndRemovedFalse(
                 eq(1L), any(Pageable.class)))
                 .thenAnswer(invocation ->
                         Page.empty(invocation.getArgument(1)));
@@ -525,7 +539,7 @@ public class RecipeServiceTest {
         recipe.getDishType().setName("Palacinke");
         recipe.getDietType().setName("Vegetarijanska");
 
-        when(recipeRepository.findById(10L))
+        when(recipeRepository.findByIdAndRemovedFalse(10L))
                 .thenReturn(Optional.of(recipe));
 
         RecipeDetailsResponse response =
@@ -544,13 +558,13 @@ public class RecipeServiceTest {
                 response.mainImageUrl());
         assertEquals(recipe.getCreatedAt(), response.createdAt());
 
-        verify(recipeRepository).findById(10L);
+        verify(recipeRepository).findByIdAndRemovedFalse(10L);
     }
 
     @Test
     public void getRecipeByIdNotFound() {
 
-        when(recipeRepository.findById(999L))
+        when(recipeRepository.findByIdAndRemovedFalse(999L))
                 .thenReturn(Optional.empty());
 
         ResponseStatusException exception = assertThrows(
@@ -563,6 +577,266 @@ public class RecipeServiceTest {
         assertEquals("Recept nije pronađen.",
                 exception.getReason());
 
-        verify(recipeRepository).findById(999L);
+        verify(recipeRepository).findByIdAndRemovedFalse(999L);
+    }
+
+    // Soft delete tests
+
+    @Test
+    public void removeRecipeByAuthorSuccessfully() {
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+
+        when(recipeRepository.findById(10L))
+                .thenReturn(Optional.of(recipe));
+
+        assertFalse(recipe.isRemoved());
+
+        recipeService.removeRecipeByAuthor(10L, "testuser");
+
+        assertTrue(recipe.isRemoved());
+
+        verify(recipeRepository).save(recipe);
+        verify(recipeRepository, never()).delete(any(Recipe.class));
+        verify(recipeRepository, never()).deleteById(anyLong());
+        verifyNoInteractions(recipeImageService);
+    }
+
+    @Test
+    public void removeRecipeByDifferentAuthor() {
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+
+        when(recipeRepository.findById(10L))
+                .thenReturn(Optional.of(recipe));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.removeRecipeByAuthor(
+                        10L, "anotheruser"));
+
+        assertEquals(HttpStatus.FORBIDDEN,
+                exception.getStatusCode());
+
+        assertFalse(recipe.isRemoved());
+
+        verify(recipeRepository, never()).save(any());
+    }
+
+    @Test
+    public void removeNonExistingRecipe() {
+
+        when(recipeRepository.findById(999L))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.removeRecipeByAuthor(
+                        999L, "testuser"));
+
+        assertEquals(HttpStatus.NOT_FOUND,
+                exception.getStatusCode());
+
+        verify(recipeRepository, never()).save(any());
+    }
+
+    @Test
+    public void removeRecipeByAdminSuccessfully() {
+
+        User admin = createAdmin();
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+
+        when(userRepository.findByUsername("admin"))
+                .thenReturn(Optional.of(admin));
+
+        when(recipeRepository.findById(10L))
+                .thenReturn(Optional.of(recipe));
+
+        recipeService.removeRecipeByAdmin(10L, "admin");
+
+        assertTrue(recipe.isRemoved());
+
+        verify(recipeRepository).save(recipe);
+        verify(recipeRepository, never()).delete(any(Recipe.class));
+        verify(recipeRepository, never()).deleteById(anyLong());
+        verifyNoInteractions(recipeImageService);
+    }
+
+    @Test
+    public void removeRecipeByNonAdmin() {
+
+        Role role = new Role();
+        role.setName("USER");
+
+        author.setRole(role);
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(author));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.removeRecipeByAdmin(
+                        10L, "testuser"));
+
+        assertEquals(HttpStatus.FORBIDDEN,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
+    }
+
+    @Test
+    public void removeAlreadyRemovedRecipe() {
+
+        User admin = createAdmin();
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+        recipe.setRemoved(true);
+
+        when(userRepository.findByUsername("admin"))
+                .thenReturn(Optional.of(admin));
+
+        when(recipeRepository.findById(10L))
+                .thenReturn(Optional.of(recipe));
+
+        assertDoesNotThrow(
+                () -> recipeService.removeRecipeByAdmin(
+                        10L, "admin"));
+
+        assertTrue(recipe.isRemoved());
+
+        verify(recipeRepository).save(recipe);
+    }
+
+    @Test
+    public void getRemovedRecipeAsRegularUser() {
+
+        when(recipeRepository.findByIdAndRemovedFalse(10L))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipeById(10L));
+
+        assertEquals(HttpStatus.NOT_FOUND,
+                exception.getStatusCode());
+
+        assertEquals("Recept nije pronađen.",
+                exception.getReason());
+
+        verify(recipeRepository, never()).findById(anyLong());
+    }
+
+    @Test
+    public void getRemovedRecipeImageAsRegularUser() {
+
+        when(recipeRepository.findByIdAndRemovedFalse(10L))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipeImage(10L));
+
+        assertEquals(HttpStatus.NOT_FOUND,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeImageService);
+    }
+
+    @Test
+    public void getRemovedRecipeAsAdmin() {
+
+        User admin = createAdmin();
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+        recipe.setRemoved(true);
+
+        when(userRepository.findByUsername("admin"))
+                .thenReturn(Optional.of(admin));
+
+        when(recipeRepository.findById(10L))
+                .thenReturn(Optional.of(recipe));
+
+        RecipeDetailsResponse response =
+                recipeService.getRecipeByIdForAdmin(
+                        10L, "admin");
+
+        assertEquals(10L, response.id());
+        assertEquals("Palacinke", response.name());
+
+        assertEquals("/api/admin/recipes/10/image",
+                response.mainImageUrl());
+    }
+
+    @Test
+    public void getRemovedRecipeImageAsAdmin() {
+
+        User admin = createAdmin();
+
+        Recipe recipe = createTestRecipe(10L, "Palacinke");
+        recipe.setRemoved(true);
+
+        Resource imageResource = mock(Resource.class);
+
+        when(userRepository.findByUsername("admin"))
+                .thenReturn(Optional.of(admin));
+
+        when(recipeRepository.findById(10L))
+                .thenReturn(Optional.of(recipe));
+
+        when(recipeImageService.loadImage("recipe.png"))
+                .thenReturn(imageResource);
+
+        Resource result = recipeService.getRecipeImageForAdmin(
+                10L, "admin");
+
+        assertSame(imageResource, result);
+
+        verify(recipeImageService).loadImage("recipe.png");
+    }
+
+    @Test
+    public void getRecipeDetailsAsNonAdmin() {
+
+        Role role = new Role();
+        role.setName("USER");
+
+        author.setRole(role);
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(author));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipeByIdForAdmin(
+                        10L, "testuser"));
+
+        assertEquals(HttpStatus.FORBIDDEN,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
+    }
+
+    @Test
+    public void getRecipeImageAsNonAdmin() {
+
+        Role role = new Role();
+        role.setName("USER");
+
+        author.setRole(role);
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(author));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> recipeService.getRecipeImageForAdmin(
+                        10L, "testuser"));
+
+        assertEquals(HttpStatus.FORBIDDEN,
+                exception.getStatusCode());
+
+        verifyNoInteractions(recipeRepository);
+        verifyNoInteractions(recipeImageService);
     }
 }
