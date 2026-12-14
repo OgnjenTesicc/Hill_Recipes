@@ -1,22 +1,26 @@
+
 package backend.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+
 import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-import backend.dto.ProfileResponse;
-import backend.entity.User;
-import backend.repository.UserRepository;
-import backend.dto.UpdateProfileRequest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
+
+import backend.dto.ProfileResponse;
+import backend.dto.UpdateProfileRequest;
+import backend.entity.User;
+import backend.repository.UserRepository;
 import backend.repository.RecipeRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,8 +51,8 @@ public class ProfileServiceTest {
         when(userRepository.findByUsername("testuser"))
                 .thenReturn(Optional.of(user));
 
-        when(recipeRepository.countByAuthorId(1L))
-        .thenReturn(3L);
+        when(recipeRepository.countByAuthorIdAndRemovedFalse(1L))
+                .thenReturn(3L);
 
         ProfileResponse response =
                 profileService.getProfile("testuser");
@@ -59,8 +63,9 @@ public class ProfileServiceTest {
         assertEquals("I love cooking.", response.getBiography());
         assertNull(response.getProfileImageUrl());
         assertEquals(3L, response.getPublishedRecipeCount());
+
         verify(userRepository).findByUsername("testuser");
-        verify(recipeRepository).countByAuthorId(1L);
+        verify(recipeRepository).countByAuthorIdAndRemovedFalse(1L);
     }
 
     @Test

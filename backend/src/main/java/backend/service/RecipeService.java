@@ -147,7 +147,7 @@ public class RecipeService {
         );
 
         Page<RecipeResponse> recipes = recipeRepository
-                .findByAuthorId(author.getId(), pageable)
+                .findByAuthorIdAndRemovedFalse(author.getId(), pageable)
                 .map(this::toRecipeResponse);
 
         return new RecipePageResponse(
@@ -163,10 +163,32 @@ public class RecipeService {
     @Transactional(readOnly = true)
     public RecipeDetailsResponse getRecipeById(Long id) {
 
+        Recipe recipe = recipeRepository.findByIdAndRemovedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return toRecipeDetailsResponse(
+                recipe, "/api/recipes/");
+    }
+
+    @Transactional(readOnly = true)
+    public RecipeDetailsResponse getRecipeByIdForAdmin(
+            Long id, String username) {
+
+        requireAdmin(username);
+
         Recipe recipe = recipeRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Recept nije pronađen."));
+
+        return toRecipeDetailsResponse(
+                recipe, "/api/admin/recipes/");
+    }
+
+    private RecipeDetailsResponse toRecipeDetailsResponse(
+            Recipe recipe, String baseUrl) {
 
         return new RecipeDetailsResponse(
                 recipe.getId(),
@@ -177,13 +199,28 @@ public class RecipeService {
                 recipe.getDietType().getName(),
                 recipe.getServings(),
                 recipe.getPreparationTime(),
-                "/api/recipes/" + recipe.getId() + "/image",
+                baseUrl + recipe.getId() + "/image",
                 recipe.getAuthorRegion(),
                 recipe.getCreatedAt()
         );
     }
 
     public Resource getRecipeImage(Long id) {
+
+        Recipe recipe = recipeRepository.findByIdAndRemovedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return recipeImageService.loadImage(
+                recipe.getMainImagePath());
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getRecipeImageForAdmin(
+            Long id, String username) {
+
+        requireAdmin(username);
 
         Recipe recipe = recipeRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -192,6 +229,62 @@ public class RecipeService {
 
         return recipeImageService.loadImage(
                 recipe.getMainImagePath());
+    }
+
+    @Transactional
+    public void removeRecipeByAuthor(Long id, String username) {
+
+        Recipe recipe = findRecipeForRemoval(id);
+
+        if (!recipe.getAuthor().getUsername().equals(username)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Možete ukloniti samo sopstveni recept.");
+        }
+
+        removeRecipe(recipe);
+    }
+
+    @Transactional
+    public void removeRecipeByAdmin(Long id, String username) {
+
+        requireAdmin(username);
+
+        Recipe recipe = findRecipeForRemoval(id);
+
+        removeRecipe(recipe);
+    }
+
+    private Recipe findRecipeForRemoval(Long id) {
+
+        return recipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+    }
+
+    private void requireAdmin(String username) {
+
+        User admin = userRepository.findByUsername(username)
+                .filter(User::isActive)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Nemate administratorska ovlašćenja."));
+
+        if (admin.getRole() == null ||
+                !"ADMIN".equals(admin.getRole().getName())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Nemate administratorska ovlašćenja.");
+        }
+    }
+
+    private void removeRecipe(Recipe recipe) {
+
+        recipe.setRemoved(true);
+
+        recipeRepository.save(recipe);
     }
 
     private RecipeResponse toRecipeResponse(Recipe recipe) {
@@ -210,4 +303,6 @@ public class RecipeService {
                 recipe.getCreatedAt()
         );
     }
+
+
 }

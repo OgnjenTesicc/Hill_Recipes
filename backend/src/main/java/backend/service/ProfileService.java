@@ -95,7 +95,7 @@ public class ProfileService {
     private ProfileResponse toProfileResponse(User user) {
 
         long publishedRecipeCount =
-                recipeRepository.countByAuthorId(user.getId());
+                recipeRepository.countByAuthorIdAndRemovedFalse(user.getId());
 
         String profileImageUrl = null;
 
