@@ -1,6 +1,8 @@
+
 import {
   Component,
   DestroyRef,
+  computed,
   inject,
   signal
 } from '@angular/core';
@@ -14,9 +16,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RecipeService } from '../../../core/services/recipe';
 
 import {
+  AvailableRecipeIngredient,
   CreateRecipeRequest,
+  RecipeAllergen,
   RecipeType
 } from '../../../shared/models/recipe';
+
+interface SelectedIngredient {
+  ingredient: AvailableRecipeIngredient;
+  quantity: number | null;
+}
 
 @Component({
   // eslint-disable-next-line @angular-eslint/prefer-standalone
@@ -38,6 +47,63 @@ export class CreateRecipe {
   readonly mealTypes = signal<RecipeType[]>([]);
   readonly dishTypes = signal<RecipeType[]>([]);
   readonly dietTypes = signal<RecipeType[]>([]);
+
+  readonly availableIngredients =
+    signal<AvailableRecipeIngredient[]>([]);
+
+  readonly selectedIngredients =
+    signal<SelectedIngredient[]>([]);
+
+  readonly ingredientSearch = signal('');
+  readonly ingredientLoading = signal(true);
+  readonly ingredientLoadError = signal('');
+
+  readonly filteredIngredients = computed(() => {
+
+    const query = this.ingredientSearch()
+      .trim()
+      .toLowerCase();
+
+    const selectedIds = new Set(
+      this.selectedIngredients().map(
+        item => item.ingredient.id
+      )
+    );
+
+    return this.availableIngredients().filter(ingredient =>
+
+      !selectedIds.has(ingredient.id) &&
+
+      (
+        ingredient.name.toLowerCase().includes(query) ||
+        ingredient.categoryName.toLowerCase().includes(query)
+      )
+    );
+  });
+
+  readonly selectedAllergens = computed(() => {
+
+    const allergens = new Map<number, RecipeAllergen>();
+
+    for (const item of this.selectedIngredients()) {
+
+      for (const allergen of item.ingredient.allergens) {
+        allergens.set(allergen.id, allergen);
+      }
+    }
+
+    return Array.from(allergens.values())
+      .sort((first, second) =>
+        first.name.localeCompare(second.name, 'sr-Latn')
+      );
+  });
+
+  readonly ingredientsValid = computed(() =>
+
+    this.selectedIngredients().every(item =>
+      this.isQuantityValid(item.quantity)
+    )
+  );
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -92,6 +158,7 @@ export class CreateRecipe {
     });
 
     this.loadRecipeTypes();
+    this.loadIngredients();
   }
 
   private loadRecipeTypes(): void {
@@ -120,6 +187,117 @@ export class CreateRecipe {
           this.loading.set(false);
         }
       });
+  }
+
+  loadIngredients(): void {
+
+    this.ingredientLoading.set(true);
+    this.ingredientLoadError.set('');
+
+    this.recipeService.getAvailableIngredients()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ingredients => {
+
+          this.availableIngredients.set(ingredients);
+          this.ingredientLoading.set(false);
+        },
+        error: () => {
+
+          this.ingredientLoadError.set(
+            'Došlo je do greške pri učitavanju namirnica.'
+          );
+
+          this.ingredientLoading.set(false);
+        }
+      });
+  }
+
+  onIngredientSearch(event: Event): void {
+
+    const input = event.target as HTMLInputElement;
+
+    this.ingredientSearch.set(input.value);
+  }
+
+  addIngredient(ingredient: AvailableRecipeIngredient): void {
+
+    if (this.saving()) {
+      return;
+    }
+
+    const alreadySelected = this.selectedIngredients()
+      .some(item => item.ingredient.id === ingredient.id);
+
+    if (alreadySelected) {
+      return;
+    }
+
+    this.selectedIngredients.update(items => [
+      ...items,
+      {
+        ingredient,
+        quantity: null
+      }
+    ]);
+
+    this.ingredientSearch.set('');
+  }
+
+  removeIngredient(ingredientId: number): void {
+
+    if (this.saving()) {
+      return;
+    }
+
+    this.selectedIngredients.update(items =>
+
+      items.filter(
+        item => item.ingredient.id !== ingredientId
+      )
+    );
+  }
+
+  updateIngredientQuantity(
+    ingredientId: number,
+    event: Event
+  ): void {
+
+    if (this.saving()) {
+      return;
+    }
+
+    const input = event.target as HTMLInputElement;
+
+    const quantity = input.validity.badInput
+      ? NaN
+      : input.value.trim() === ''
+        ? null
+        : input.valueAsNumber;
+
+    this.selectedIngredients.update(items =>
+
+      items.map(item =>
+        item.ingredient.id === ingredientId
+          ? { ...item, quantity }
+          : item
+      )
+    );
+  }
+
+  isQuantityValid(quantity: number | null): boolean {
+
+    if (quantity === null) {
+      return true;
+    }
+
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      return false;
+    }
+
+    return /^\d{1,9}(\.\d{1,3})?$/.test(
+      String(quantity)
+    );
   }
 
   onFileSelected(event: Event): void {
@@ -220,6 +398,20 @@ export class CreateRecipe {
       return;
     }
 
+    if (this.ingredientLoading() || this.ingredientLoadError()) {
+      this.error.set('Namirnice nisu uspešno učitane.');
+      return;
+    }
+
+    if (!this.ingredientsValid()) {
+
+      this.error.set(
+        'Proveri unete količine namirnica.'
+      );
+
+      return;
+    }
+
     const values = this.form.getRawValue();
 
     if (
@@ -237,7 +429,12 @@ export class CreateRecipe {
       dishTypeId: values.dishTypeId,
       dietTypeId: values.dietTypeId,
       servings: values.servings,
-      preparationTime: values.preparationTime
+      preparationTime: values.preparationTime,
+
+      ingredients: this.selectedIngredients().map(item => ({
+        ingredientId: item.ingredient.id,
+        quantity: item.quantity
+      }))
     };
 
     this.saving.set(true);

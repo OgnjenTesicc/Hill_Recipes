@@ -1,8 +1,17 @@
+
 package backend.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,22 +20,23 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import backend.dto.AllergenResponse;
 import backend.dto.CreateRecipeRequest;
+import backend.dto.RecipeDetailsResponse;
+import backend.dto.RecipeIngredientRequest;
+import backend.dto.RecipeIngredientResponse;
+import backend.dto.RecipePageResponse;
 import backend.dto.RecipeResponse;
+import backend.entity.Ingredient;
 import backend.entity.Recipe;
+import backend.entity.RecipeIngredient;
 import backend.entity.RecipeType;
 import backend.entity.RecipeTypeKind;
 import backend.entity.User;
+import backend.repository.IngredientRepository;
 import backend.repository.RecipeRepository;
 import backend.repository.RecipeTypeRepository;
 import backend.repository.UserRepository;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-
-import backend.dto.RecipePageResponse;
-import backend.dto.RecipeDetailsResponse;
 
 @Service
 public class RecipeService {
@@ -35,17 +45,20 @@ public class RecipeService {
     private final RecipeTypeRepository recipeTypeRepository;
     private final UserRepository userRepository;
     private final RecipeImageService recipeImageService;
+    private final IngredientRepository ingredientRepository;
 
     public RecipeService(
             RecipeRepository recipeRepository,
             RecipeTypeRepository recipeTypeRepository,
             UserRepository userRepository,
-            RecipeImageService recipeImageService) {
+            RecipeImageService recipeImageService,
+            IngredientRepository ingredientRepository) {
 
         this.recipeRepository = recipeRepository;
         this.recipeTypeRepository = recipeTypeRepository;
         this.userRepository = userRepository;
         this.recipeImageService = recipeImageService;
+        this.ingredientRepository = ingredientRepository;
     }
 
     @Transactional
@@ -72,6 +85,20 @@ public class RecipeService {
                 request.getDietTypeId(),
                 RecipeTypeKind.DIET);
 
+        Recipe recipe = new Recipe();
+
+        recipe.setName(request.getName().trim());
+        recipe.setAuthor(author);
+        recipe.setMealType(mealType);
+        recipe.setDishType(dishType);
+        recipe.setDietType(dietType);
+        recipe.setServings(request.getServings());
+        recipe.setPreparationTime(request.getPreparationTime());
+        recipe.setAuthorRegion(author.getRegion());
+        recipe.setCreatedAt(LocalDateTime.now());
+
+        addRecipeIngredients(recipe, request.getIngredients());
+
         String imagePath = recipeImageService.saveImage(image);
 
         TransactionSynchronizationManager.registerSynchronization(
@@ -86,22 +113,79 @@ public class RecipeService {
                     }
                 });
 
-        Recipe recipe = new Recipe();
-
-        recipe.setName(request.getName().trim());
-        recipe.setAuthor(author);
-        recipe.setMealType(mealType);
-        recipe.setDishType(dishType);
-        recipe.setDietType(dietType);
-        recipe.setServings(request.getServings());
-        recipe.setPreparationTime(request.getPreparationTime());
         recipe.setMainImagePath(imagePath);
-        recipe.setAuthorRegion(author.getRegion());
-        recipe.setCreatedAt(LocalDateTime.now());
 
         Recipe savedRecipe = recipeRepository.save(recipe);
 
         return toRecipeResponse(savedRecipe);
+    }
+
+    private void addRecipeIngredients(
+            Recipe recipe,
+            List<RecipeIngredientRequest> ingredients) {
+
+        if (ingredients == null || ingredients.isEmpty()) {
+            return;
+        }
+
+        Set<Long> selectedIngredientIds = new HashSet<>();
+
+        for (RecipeIngredientRequest request : ingredients) {
+
+            if (request == null ||
+                    request.getIngredientId() == null ||
+                    request.getIngredientId() <= 0) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Izabrana namirnica nije ispravna.");
+            }
+
+            Long ingredientId = request.getIngredientId();
+
+            if (!selectedIngredientIds.add(ingredientId)) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Ista namirnica ne može biti dodata više puta.");
+            }
+
+            Ingredient ingredient = ingredientRepository
+                    .findById(ingredientId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Izabrana namirnica ne postoji."));
+
+            BigDecimal quantity = request.getQuantity();
+
+            if (quantity != null) {
+
+                if (quantity.signum() <= 0) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Količina mora biti veća od nule.");
+                }
+
+                BigDecimal normalized = quantity.stripTrailingZeros();
+
+                int integerDigits = Math.max(
+                        0, normalized.precision() - normalized.scale());
+
+                if (normalized.scale() > 3 || integerDigits > 9) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Količina može imati najviše 9 celih i 3 decimalne cifre.");
+                }
+            }
+
+            RecipeIngredient recipeIngredient =
+                    new RecipeIngredient();
+
+            recipeIngredient.setIngredient(ingredient);
+            recipeIngredient.setQuantity(quantity);
+
+            recipe.addIngredient(recipeIngredient);
+        }
     }
 
     private RecipeType findRecipeType(
@@ -187,6 +271,40 @@ public class RecipeService {
                 recipe, "/api/admin/recipes/");
     }
 
+    private List<RecipeIngredientResponse> getIngredientResponses(
+            Recipe recipe) {
+
+        return recipe.getIngredients().stream()
+                .map(recipeIngredient -> {
+
+                    Ingredient ingredient =
+                            recipeIngredient.getIngredient();
+
+                    return new RecipeIngredientResponse(
+                            ingredient.getId(),
+                            ingredient.getName(),
+                            recipeIngredient.getQuantity(),
+                            ingredient.getUnit(),
+                            ingredient.getType(),
+                            ingredient.getTextColor()
+                    );
+                })
+                .toList();
+    }
+
+    private List<AllergenResponse> getRecipeAllergens(
+            Recipe recipe) {
+
+        return recipe.getIngredients().stream()
+                .flatMap(recipeIngredient ->
+                        recipeIngredient.getIngredient()
+                                .getAllergens().stream())
+                .map(AllergenResponse::from)
+                .distinct()
+                .sorted(Comparator.comparing(AllergenResponse::name))
+                .toList();
+    }
+
     private RecipeDetailsResponse toRecipeDetailsResponse(
             Recipe recipe, String baseUrl) {
 
@@ -201,7 +319,9 @@ public class RecipeService {
                 recipe.getPreparationTime(),
                 baseUrl + recipe.getId() + "/image",
                 recipe.getAuthorRegion(),
-                recipe.getCreatedAt()
+                recipe.getCreatedAt(),
+                getIngredientResponses(recipe),
+                getRecipeAllergens(recipe)
         );
     }
 
@@ -303,6 +423,4 @@ public class RecipeService {
                 recipe.getCreatedAt()
         );
     }
-
-
 }

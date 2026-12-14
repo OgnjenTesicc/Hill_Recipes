@@ -1,3 +1,4 @@
+
 <section class="create-recipe-page">
 
   <article class="create-recipe-card">
@@ -24,7 +25,7 @@
 
       <mat-stepper [linear]="true" #stepper>
 
-        <!-- Korak 1: Osnovni podaci -->
+        <!-- Step 1: Basic information -->
 
         <mat-step [stepControl]="form">
 
@@ -286,9 +287,15 @@
 
         </mat-step>
 
-        <!-- Korak 2: Sastojci -->
+        <!-- Step 2: Ingredients -->
 
-        <mat-step>
+        <mat-step
+          [completed]="
+            ingredientsValid() &&
+            !ingredientLoading() &&
+            !ingredientLoadError()
+          "
+        >
 
           <ng-template matStepLabel>
             Sastojci
@@ -298,9 +305,241 @@
 
             <h2>Sastojci recepta</h2>
 
-            <p class="placeholder-message">
-              Unos sastojaka biće dostupan u narednom sprintu.
+            <p class="ingredient-hint">
+              Izaberi namirnice iz liste i unesi njihove
+              količine. Količina nije obavezna.
             </p>
+
+            @if (ingredientLoading()) {
+
+              <p class="status-message">
+                Učitavanje namirnica...
+              </p>
+
+            } @else if (ingredientLoadError()) {
+
+              <p class="error-message" role="alert">
+                {{ ingredientLoadError() }}
+              </p>
+
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="loadIngredients()"
+              >
+                Pokušaj ponovo
+              </button>
+
+            } @else {
+
+              <mat-form-field
+                appearance="outline"
+                class="full-width"
+              >
+
+                <mat-label>Pretraži namirnice</mat-label>
+
+                <input
+                  matInput
+                  [value]="ingredientSearch()"
+                  (input)="onIngredientSearch($event)"
+                  placeholder="Unesi naziv namirnice"
+                  [disabled]="saving()"
+                />
+
+              </mat-form-field>
+
+              <div class="ingredient-options">
+
+                @for (
+                  ingredient of filteredIngredients();
+                  track ingredient.id
+                ) {
+
+                  <div class="ingredient-option">
+
+                    <div class="ingredient-option-info">
+
+                      <span
+                        class="ingredient-name"
+                        [style.color]="
+                          ingredient.type === 'BRANDED'
+                            ? ingredient.textColor
+                            : null
+                        "
+                      >
+                        {{ ingredient.name }}
+                      </span>
+
+                      <span class="ingredient-category">
+                        {{ ingredient.categoryName }}
+                        · {{ ingredient.unit }}
+                      </span>
+
+                    </div>
+
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="addIngredient(ingredient)"
+                      [disabled]="saving()"
+                      [attr.aria-label]="
+                        'Dodaj namirnicu ' + ingredient.name
+                      "
+                    >
+                      Dodaj
+                    </button>
+
+                  </div>
+
+                } @empty {
+
+                  <p class="status-message">
+                    Nema dostupnih namirnica za prikaz.
+                  </p>
+
+                }
+
+              </div>
+
+              <h3>
+                Izabrane namirnice
+                ({{ selectedIngredients().length }})
+              </h3>
+
+              @if (selectedIngredients().length === 0) {
+
+                <p class="ingredient-hint">
+                  Još nije izabrana nijedna namirnica.
+                </p>
+
+              } @else {
+
+                <div class="selected-ingredients">
+
+                  @for (
+                    item of selectedIngredients();
+                    track item.ingredient.id
+                  ) {
+
+                    <div class="selected-ingredient">
+
+                      <div class="selected-ingredient-name">
+
+                        <span
+                          class="ingredient-name"
+                          [style.color]="
+                            item.ingredient.type === 'BRANDED'
+                              ? item.ingredient.textColor
+                              : null
+                          "
+                        >
+                          {{ item.ingredient.name }}
+                        </span>
+
+                      </div>
+
+                      <mat-form-field appearance="outline">
+
+                        <mat-label>Količina</mat-label>
+
+                        <input
+                          matInput
+                          type="number"
+                          min="0.001"
+                          max="999999999.999"
+                          step="0.001"
+                          [value]="item.quantity ?? ''"
+                          [disabled]="saving()"
+                          (input)="updateIngredientQuantity(
+                            item.ingredient.id,
+                            $event
+                          )"
+                          [attr.aria-label]="
+                            'Količina za ' + item.ingredient.name
+                          "
+                          [attr.aria-invalid]="
+                            !isQuantityValid(item.quantity)
+                          "
+                        />
+
+                      </mat-form-field>
+
+                      <span class="ingredient-unit">
+                        {{ item.ingredient.unit }}
+                      </span>
+
+                      <button
+                        mat-button
+                        type="button"
+                        (click)="removeIngredient(
+                          item.ingredient.id
+                        )"
+                        [disabled]="saving()"
+                        [attr.aria-label]="
+                          'Ukloni namirnicu ' +
+                          item.ingredient.name
+                        "
+                      >
+                        Ukloni
+                      </button>
+
+                      @if (!isQuantityValid(item.quantity)) {
+
+                        <p class="field-error quantity-error"
+                           role="alert">
+                          Količina mora biti pozitivna, sa najviše
+                          9 celih i 3 decimalne cifre.
+                        </p>
+
+                      }
+
+                    </div>
+
+                  }
+
+                </div>
+
+                <p class="ingredient-hint">
+                  Ako količina nije potrebna, ostavi polje prazno.
+                </p>
+
+              }
+
+              @if (selectedAllergens().length > 0) {
+
+                <div class="allergens-section">
+
+                  <h3>Alergeni recepta</h3>
+
+                  <div class="allergen-chips">
+
+                    @for (
+                      allergen of selectedAllergens();
+                      track allergen.id
+                    ) {
+
+                      <span
+                        class="allergen-chip"
+                        [title]="allergen.description ?? allergen.name"
+                      >
+                        {{ allergen.name }}
+                      </span>
+
+                    }
+
+                  </div>
+
+                  <p class="ingredient-hint">
+                    Alergeni se automatski određuju na osnovu
+                    izabranih namirnica.
+                  </p>
+
+                </div>
+
+              }
+
+            }
 
             <div class="form-actions">
 
@@ -316,6 +555,11 @@
                 mat-flat-button
                 matStepperNext
                 type="button"
+                [disabled]="
+                  !ingredientsValid() ||
+                  ingredientLoading() ||
+                  !!ingredientLoadError()
+                "
               >
                 Dalje
               </button>
@@ -326,7 +570,7 @@
 
         </mat-step>
 
-        <!-- Korak 3: Priprema -->
+        <!-- Step 3: Preparation steps -->
 
         <mat-step>
 
@@ -367,7 +611,7 @@
 
         </mat-step>
 
-        <!-- Korak 4: Mediji i poreklo -->
+        <!-- Step 4: Media and origin -->
 
         <mat-step>
 
@@ -403,6 +647,63 @@
                 {{ form.controls.preparationTime.value }} min
               </p>
 
+              @if (selectedIngredients().length > 0) {
+
+                <h3>Namirnice</h3>
+
+                <ul class="summary-ingredients">
+
+                  @for (
+                    item of selectedIngredients();
+                    track item.ingredient.id
+                  ) {
+
+                    <li>
+
+                      <span
+                        [style.color]="
+                          item.ingredient.type === 'BRANDED'
+                            ? item.ingredient.textColor
+                            : null
+                        "
+                      >
+                        {{ item.ingredient.name }}
+                      </span>
+
+                      @if (item.quantity !== null) {
+                        – {{ item.quantity }}
+                        {{ item.ingredient.unit }}
+                      }
+
+                    </li>
+
+                  }
+
+                </ul>
+
+              }
+
+              @if (selectedAllergens().length > 0) {
+
+                <h3>Alergeni</h3>
+
+                <div class="allergen-chips">
+
+                  @for (
+                    allergen of selectedAllergens();
+                    track allergen.id
+                  ) {
+
+                    <span class="allergen-chip">
+                      {{ allergen.name }}
+                    </span>
+
+                  }
+
+                </div>
+
+              }
+
               @if (imageUrl(); as image) {
 
                 <div class="image-preview">
@@ -433,7 +734,13 @@
                 mat-flat-button
                 type="button"
                 (click)="saveRecipe()"
-                [disabled]="saving() || form.invalid"
+                [disabled]="
+                  saving() ||
+                  form.invalid ||
+                  !ingredientsValid() ||
+                  ingredientLoading() ||
+                  !!ingredientLoadError()
+                "
               >
                 {{ saving() ? 'Čuvanje...' : 'Sačuvaj recept' }}
               </button>

@@ -1,5 +1,10 @@
+
 package backend.dto;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -30,6 +35,9 @@ public class CreateRecipeRequest {
     @NotNull(message = "Vreme pripreme je obavezno.")
     @Positive(message = "Vreme pripreme mora biti veće od nule.")
     private Integer preparationTime;
+
+    @Valid
+    private List<RecipeIngredientRequest> ingredients = new ArrayList<>();
 
     public CreateRecipeRequest() {
     }
@@ -80,5 +88,14 @@ public class CreateRecipeRequest {
 
     public void setPreparationTime(Integer preparationTime) {
         this.preparationTime = preparationTime;
+    }
+
+    public List<RecipeIngredientRequest> getIngredients() {
+        return ingredients;
+    }
+
+    public void setIngredients(
+            List<RecipeIngredientRequest> ingredients) {
+        this.ingredients = ingredients;
     }
 }

@@ -1,3 +1,4 @@
+
 export interface Recipe {
   id: number;
   title: string;
@@ -17,6 +18,39 @@ export interface RecipeType {
   name: string;
 }
 
+export type RecipeIngredientType = 'GENERIC' | 'BRANDED';
+
+export interface RecipeAllergen {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
+export interface AvailableRecipeIngredient {
+  id: number;
+  name: string;
+  categoryId: number;
+  categoryName: string;
+  unit: string;
+  type: RecipeIngredientType;
+  textColor: string | null;
+  allergens: RecipeAllergen[];
+}
+
+export interface RecipeIngredientRequest {
+  ingredientId: number;
+  quantity: number | null;
+}
+
+export interface RecipeIngredientResponse {
+  ingredientId: number;
+  name: string;
+  quantity: number | null;
+  unit: string;
+  type: RecipeIngredientType;
+  textColor: string | null;
+}
+
 export interface CreateRecipeRequest {
   name: string;
   mealTypeId: number;
@@ -24,6 +58,7 @@ export interface CreateRecipeRequest {
   dietTypeId: number;
   servings: number;
   preparationTime: number;
+  ingredients?: RecipeIngredientRequest[];
 }
 
 export interface RecipeResponse {
@@ -61,4 +96,6 @@ export interface RecipeDetailsResponse {
   mainImageUrl: string;
   authorRegion: string | null;
   createdAt: string;
+  ingredients: RecipeIngredientResponse[];
+  allergens: RecipeAllergen[];
 }

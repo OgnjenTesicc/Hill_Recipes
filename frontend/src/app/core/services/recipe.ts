@@ -1,3 +1,4 @@
+
 import { inject, Service } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
@@ -11,7 +12,8 @@ import {
   CreateRecipeRequest,
   RecipeResponse,
   RecipePageResponse,
-  RecipeDetailsResponse
+  RecipeDetailsResponse,
+  AvailableRecipeIngredient
 } from '../../shared/models/recipe';
 
 @Service()
@@ -55,6 +57,13 @@ export class RecipeService {
     );
   }
 
+  getAvailableIngredients(): Observable<AvailableRecipeIngredient[]> {
+
+    return this.http.get<AvailableRecipeIngredient[]>(
+      `${API_URL}/recipes/ingredients`
+    );
+  }
+
   createRecipe(
     request: CreateRecipeRequest,
     image: File
@@ -69,6 +78,22 @@ export class RecipeService {
     formData.append('servings', String(request.servings));
     formData.append('preparationTime', String(request.preparationTime));
     formData.append('image', image);
+
+    (request.ingredients ?? []).forEach((ingredient, index) => {
+
+      formData.append(
+        `ingredients[${index}].ingredientId`,
+        String(ingredient.ingredientId)
+      );
+
+      if (ingredient.quantity !== null) {
+
+        formData.append(
+          `ingredients[${index}].quantity`,
+          String(ingredient.quantity)
+        );
+      }
+    });
 
     return this.http.post<RecipeResponse>(
       `${API_URL}/recipes`,
@@ -91,10 +116,11 @@ export class RecipeService {
   }
 
   getRecipeById(id: number): Observable<RecipeDetailsResponse> {
-  return this.http.get<RecipeDetailsResponse>(
-    `${API_URL}/recipes/${id}`
-  );
-}
+
+    return this.http.get<RecipeDetailsResponse>(
+      `${API_URL}/recipes/${id}`
+    );
+  }
 
   getRecipeImage(id: number): Observable<Blob> {
 

@@ -1,3 +1,4 @@
+
 .create-recipe-page {
   max-width: 1100px;
   margin: 48px auto;
@@ -144,6 +145,122 @@ mat-stepper {
   margin-bottom: 32px;
 }
 
+/* Ingredient selection */
+
+.ingredient-hint {
+  margin: 8px 0 20px;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ingredient-options {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  margin-bottom: 24px;
+  background: var(--app-background);
+}
+
+.ingredient-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.ingredient-option:last-child {
+  border-bottom: none;
+}
+
+.ingredient-option-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ingredient-name {
+  font-weight: 600;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+
+.ingredient-category {
+  font-size: 13px;
+  color: var(--app-muted);
+}
+
+.selected-ingredients {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.selected-ingredient {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 60px auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-background);
+}
+
+.selected-ingredient mat-form-field {
+  width: 100%;
+  margin-bottom: -16px;
+}
+
+.ingredient-unit {
+  color: var(--app-muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.quantity-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Allergen display */
+
+.allergens-section {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-background);
+}
+
+.allergens-section h3 {
+  margin-top: 0;
+}
+
+.allergen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.allergen-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid #e5b971;
+  border-radius: 20px;
+  background: #fff3dc;
+  color: #8a4b08;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .recipe-summary {
   padding: 24px;
   border: 1px solid var(--app-border);
@@ -155,6 +272,12 @@ mat-stepper {
 
 .recipe-summary h3 {
   margin-top: 0;
+}
+
+.summary-ingredients {
+  padding-left: 20px;
+  line-height: 1.8;
+  margin-bottom: 24px;
 }
 
 .form-actions {
@@ -190,5 +313,27 @@ mat-stepper {
 
   .form-actions {
     flex-wrap: wrap;
+  }
+
+  .selected-ingredient {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .selected-ingredient-name {
+    grid-column: 1 / -1;
+  }
+
+  .selected-ingredient button {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
+  .ingredient-option {
+    padding: 12px;
+  }
+
+  .allergens-section {
+    padding: 16px;
   }
 }

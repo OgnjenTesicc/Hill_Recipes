@@ -21,4 +21,6 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     Page<Recipe> findByAuthorIdAndRemovedFalse(Long authorId, Pageable pageable);
 
     long countByAuthorIdAndRemovedFalse(Long authorId);
+
+    boolean existsByIngredients_Ingredient_Id(Long ingredientId);
 }

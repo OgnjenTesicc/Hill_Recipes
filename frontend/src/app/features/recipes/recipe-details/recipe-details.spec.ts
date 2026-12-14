@@ -1,3 +1,4 @@
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -29,7 +30,66 @@ describe('RecipeDetails', () => {
     preparationTime: 30,
     mainImageUrl: '/api/recipes/1/image',
     authorRegion: 'Vojvodina',
-    createdAt: '2026-12-14T12:00:00'
+    createdAt: '2026-12-14T12:00:00',
+    ingredients: [],
+    allergens: []
+  };
+
+  const recipeWithIngredients: RecipeDetailsResponse = {
+    ...mockRecipe,
+
+    ingredients: [
+      {
+        ingredientId: 1,
+        name: 'Flour',
+        quantity: 500,
+        unit: 'g',
+        type: 'GENERIC',
+        textColor: null
+      },
+      {
+        ingredientId: 2,
+        name: 'Milk',
+        quantity: 250.5,
+        unit: 'ml',
+        type: 'GENERIC',
+        textColor: null
+      },
+      {
+        ingredientId: 3,
+        name: 'Nutella',
+        quantity: 200,
+        unit: 'g',
+        type: 'BRANDED',
+        textColor: '#8b4513'
+      },
+      {
+        ingredientId: 4,
+        name: 'Salt',
+        quantity: null,
+        unit: 'g',
+        type: 'GENERIC',
+        textColor: null
+      }
+    ],
+
+    allergens: [
+      {
+        id: 1,
+        name: 'Gluten',
+        description: 'Contains gluten'
+      },
+      {
+        id: 2,
+        name: 'Milk',
+        description: 'Contains milk'
+      },
+      {
+        id: 3,
+        name: 'Soy',
+        description: null
+      }
+    ]
   };
 
   const recipeServiceMock = {
@@ -87,6 +147,19 @@ describe('RecipeDetails', () => {
     vi.restoreAllMocks();
   });
 
+  function loadRecipe(recipe: RecipeDetailsResponse): void {
+
+    recipeServiceMock.getRecipeById.mockReturnValue(
+      of(recipe)
+    );
+
+    routeParams.next(
+      convertToParamMap({ id: String(recipe.id) })
+    );
+
+    fixture.detectChanges();
+  }
+
   it('should create the component', () => {
     expect(component).toBeTruthy();
   });
@@ -132,16 +205,10 @@ describe('RecipeDetails', () => {
 
   it('should hide the author region when it is missing', () => {
 
-    recipeServiceMock.getRecipeById.mockReturnValue(
-      of({
-        ...mockRecipe,
-        authorRegion: null
-      })
-    );
-
-    routeParams.next(convertToParamMap({ id: '1' }));
-
-    fixture.detectChanges();
+    loadRecipe({
+      ...mockRecipe,
+      authorRegion: null
+    });
 
     expect(
       fixture.nativeElement.querySelector('.recipe-region')
@@ -188,7 +255,9 @@ describe('RecipeDetails', () => {
 
     recipeServiceMock.getRecipeById.mockClear();
 
-    routeParams.next(convertToParamMap({ id: 'invalid' }));
+    routeParams.next(
+      convertToParamMap({ id: 'invalid' })
+    );
 
     fixture.detectChanges();
 
@@ -220,7 +289,8 @@ describe('RecipeDetails', () => {
 
   it('should display a loading message while waiting for the recipe', () => {
 
-    const pendingRecipe = new Subject<RecipeDetailsResponse>();
+    const pendingRecipe =
+      new Subject<RecipeDetailsResponse>();
 
     recipeServiceMock.getRecipeById.mockReturnValue(
       pendingRecipe.asObservable()
@@ -245,19 +315,13 @@ describe('RecipeDetails', () => {
 
   it('should load another recipe when the route changes', () => {
 
-    const secondRecipe = {
+    const secondRecipe: RecipeDetailsResponse = {
       ...mockRecipe,
       id: 2,
       name: 'Pica'
     };
 
-    recipeServiceMock.getRecipeById.mockReturnValue(
-      of(secondRecipe)
-    );
-
-    routeParams.next(convertToParamMap({ id: '2' }));
-
-    fixture.detectChanges();
+    loadRecipe(secondRecipe);
 
     expect(recipeServiceMock.getRecipeById)
       .toHaveBeenCalledWith(2);
@@ -277,5 +341,132 @@ describe('RecipeDetails', () => {
 
     expect(URL.revokeObjectURL)
       .toHaveBeenCalledWith('blob:test-image');
+  });
+
+  // Ingredient and allergen tests
+
+  it('should display all recipe ingredients', () => {
+
+    loadRecipe(recipeWithIngredients);
+
+    const ingredients =
+      fixture.nativeElement.querySelectorAll(
+        '.ingredient-item'
+      );
+
+    expect(ingredients.length).toBe(4);
+
+    expect(ingredients[0].textContent).toContain('Flour');
+    expect(ingredients[1].textContent).toContain('Milk');
+    expect(ingredients[2].textContent).toContain('Nutella');
+    expect(ingredients[3].textContent).toContain('Salt');
+  });
+
+  it('should display ingredient quantities and units', () => {
+
+    loadRecipe(recipeWithIngredients);
+
+    const quantities =
+      fixture.nativeElement.querySelectorAll(
+        '.ingredient-quantity'
+      );
+
+    expect(quantities.length).toBe(3);
+
+    expect(quantities[0].textContent.trim())
+      .toMatch(/500\s+g/);
+
+    expect(quantities[1].textContent.trim())
+      .toMatch(/250[.,]5\s+ml/);
+
+    expect(quantities[2].textContent.trim())
+      .toMatch(/200\s+g/);
+  });
+
+  it('should hide quantity when it is not provided', () => {
+
+    loadRecipe(recipeWithIngredients);
+
+    const ingredients =
+      fixture.nativeElement.querySelectorAll(
+        '.ingredient-item'
+      );
+
+    const salt = ingredients[3];
+
+    expect(salt.textContent).toContain('Salt');
+
+    expect(
+      salt.querySelector('.ingredient-quantity')
+    ).toBeNull();
+  });
+
+  it('should display branded ingredients using their text color', () => {
+
+    loadRecipe(recipeWithIngredients);
+
+    const ingredients =
+      fixture.nativeElement.querySelectorAll(
+        '.ingredient-name'
+      );
+
+    const brandedIngredient =
+      ingredients[2] as HTMLElement;
+
+    expect(brandedIngredient.textContent?.trim())
+      .toBe('Nutella');
+
+    expect(brandedIngredient.style.color)
+      .toMatch(/^(#8b4513|rgb\(139,\s*69,\s*19\))$/i);
+
+    const genericIngredient =
+      ingredients[0] as HTMLElement;
+
+    expect(genericIngredient.style.color).toBe('');
+  });
+
+  it('should display allergens as highlighted chips', () => {
+
+    loadRecipe(recipeWithIngredients);
+
+    const chips =
+      fixture.nativeElement.querySelectorAll(
+        '.allergen-chip'
+      );
+
+    expect(chips.length).toBe(3);
+
+    expect(chips[0].textContent.trim()).toBe('Gluten');
+    expect(chips[1].textContent.trim()).toBe('Milk');
+    expect(chips[2].textContent.trim()).toBe('Soy');
+
+    expect(chips[0].getAttribute('title'))
+      .toBe('Contains gluten');
+
+    expect(chips[2].getAttribute('title'))
+      .toBe('Soy');
+  });
+
+  it('should hide empty ingredient and allergen sections', () => {
+
+    loadRecipe(recipeWithIngredients);
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-ingredients')
+    ).not.toBeNull();
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-allergens')
+    ).not.toBeNull();
+
+    loadRecipe(mockRecipe);
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-ingredients')
+    ).toBeNull();
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-allergens')
+    ).toBeNull();
   });
 });
