@@ -90,6 +90,17 @@ describe('NotificationSocketService', () => {
     expect(snackBar.open).toHaveBeenCalledWith('Zdravo', 'OK', expect.any(Object));
   });
 
+  it('passes a new notification on to the pages that listen', () => {
+    const received: string[] = [];
+    service.received.subscribe(notification => received.push(notification.message));
+    login();
+    service.sync();
+    FakeSocket.instances[0].onmessage?.({
+      data: JSON.stringify({ id: 2, type: 'REPORT', message: 'Prijava', createdAt: '', read: false }),
+    });
+    expect(received).toEqual(['Prijava']);
+  });
+
   it('ignores a message that is not valid JSON', () => {
     login();
     service.sync();

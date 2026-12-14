@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
+import backend.dto.NotificationMessage;
 import backend.entity.Notification;
 import backend.entity.NotificationType;
 import backend.entity.User;
@@ -73,5 +76,46 @@ public class NotificationServiceTest {
                 () -> notificationService.send("nepoznat", NotificationType.GENERAL, "Zdravo"));
 
         verify(notificationRepository, never()).save(any(Notification.class));
+    }
+
+    @Test
+    public void getMyNotificationsReturnsOnlyNotificationsOfThatUser() {
+        Notification newer = notification(2L, "Nova prijava", false);
+        Notification older = notification(1L, "Stara poruka", true);
+        when(notificationRepository.findByRecipientUsernameOrderByCreatedAtDescIdDesc("marko"))
+                .thenReturn(List.of(newer, older));
+
+        List<NotificationMessage> result = notificationService.getMyNotifications("marko");
+
+        assertEquals(2, result.size());
+        assertEquals("Nova prijava", result.get(0).message());
+        assertFalse(result.get(0).read());
+        assertTrue(result.get(1).read());
+        verify(notificationRepository).findByRecipientUsernameOrderByCreatedAtDescIdDesc("marko");
+    }
+
+    @Test
+    public void getMyNotificationsIsEmptyWhenUserHasNone() {
+        when(notificationRepository.findByRecipientUsernameOrderByCreatedAtDescIdDesc("ana"))
+                .thenReturn(List.of());
+
+        assertTrue(notificationService.getMyNotifications("ana").isEmpty());
+    }
+
+    @Test
+    public void countUnreadCountsOnlyUnreadNotificationsOfThatUser() {
+        when(notificationRepository.countByRecipientUsernameAndReadFalse("marko")).thenReturn(3L);
+
+        assertEquals(3L, notificationService.countUnread("marko"));
+    }
+
+    private static Notification notification(Long id, String message, boolean read) {
+        Notification notification = new Notification();
+        notification.setId(id);
+        notification.setType(NotificationType.GENERAL);
+        notification.setMessage(message);
+        notification.setCreatedAt(LocalDateTime.now());
+        notification.setRead(read);
+        return notification;
     }
 }

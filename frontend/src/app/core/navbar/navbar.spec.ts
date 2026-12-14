@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 
 import { Navbar } from './navbar';
+import { NotificationService } from '../services/notification';
 
 function setToken(role: string, sub = 'marija'): void {
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -11,6 +13,7 @@ function setToken(role: string, sub = 'marija'): void {
 
 describe('Navbar', () => {
   let fixture: ComponentFixture<Navbar>;
+  const unreadCount = signal(0);
 
   async function create(): Promise<HTMLElement> {
     fixture = TestBed.createComponent(Navbar);
@@ -20,9 +23,14 @@ describe('Navbar', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    unreadCount.set(0);
     await TestBed.configureTestingModule({
       imports: [Navbar],
-      providers: [provideRouter([]), provideHttpClient()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: NotificationService, useValue: { unreadCount } },
+      ],
     }).compileComponents();
   });
 
@@ -64,5 +72,28 @@ describe('Navbar', () => {
 
     expect(localStorage.getItem('token')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/auth/login']);
+  });
+
+  it('shows no number next to the bell when there are no unread notifications', async () => {
+    setToken('USER');
+    const el = await create();
+    expect(el.querySelector('.navbar-badge')).toBeNull();
+  });
+
+  it('shows the number of unread notifications next to the bell', async () => {
+    setToken('USER');
+    unreadCount.set(3);
+    const el = await create();
+    expect(el.querySelector('.navbar-badge')?.textContent?.trim()).toBe('3');
+    expect(el.querySelector('.navbar-icon')?.getAttribute('aria-label')).toBe(
+      'Obaveštenja, nepročitanih: 3'
+    );
+  });
+
+  it('shows 99+ when there are more than 99 unread notifications', async () => {
+    setToken('USER');
+    unreadCount.set(120);
+    const el = await create();
+    expect(el.querySelector('.navbar-badge')?.textContent?.trim()).toBe('99+');
   });
 });

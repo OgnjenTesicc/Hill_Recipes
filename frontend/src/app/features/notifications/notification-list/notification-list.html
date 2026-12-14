@@ -1,0 +1,28 @@
+<section class="notifications">
+  <h1>Obaveštenja</h1>
+  <p class="subtitle">Sve što se dešavalo oko vašeg naloga, najnovije prvo.</p>
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje obaveštenja...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (notifications().length === 0) {
+    <p class="status-message">Nemate nijedno obaveštenje.</p>
+  } @else {
+    <ul class="notification-list">
+      @for (notification of notifications(); track notification.id) {
+        <li class="notification" [class.unread]="!notification.read">
+          <span class="dot" aria-hidden="true"></span>
+          <div class="body">
+            <div class="meta">
+              <span class="chip">{{ typeLabels[notification.type] }}</span>
+              <span class="date">{{ notification.createdAt | date: 'dd.MM.yyyy. HH:mm' }}</span>
+            </div>
+            <p class="message">{{ notification.message }}</p>
+          </div>
+          <span class="state">{{ notification.read ? 'Pročitano' : 'Nepročitano' }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>
