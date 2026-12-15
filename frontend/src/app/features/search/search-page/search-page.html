@@ -12,7 +12,47 @@
       [maxlength]="maxLength"
       [formControl]="nameControl"
     />
-    <button type="submit" class="search-button" [disabled]="nameControl.invalid">Pretraži</button>
+    <button type="submit" class="search-button" [disabled]="nameControl.invalid || timeError()">
+      Pretraži
+    </button>
+
+    <fieldset class="time-filter">
+      <legend>Vreme pripreme</legend>
+      <div class="time-limit">
+        <label for="min-time">Najmanje</label>
+        <input
+          id="min-time"
+          class="time-value"
+          type="number"
+          min="0"
+          step="any"
+          [formControl]="minTime.value"
+        />
+        <select class="time-unit" aria-label="Najmanje – merna jedinica" [formControl]="minTime.unit">
+          <option value="MIN">minuta</option>
+          <option value="HOUR">sati</option>
+        </select>
+      </div>
+      <div class="time-limit">
+        <label for="max-time">Najviše</label>
+        <input
+          id="max-time"
+          class="time-value"
+          type="number"
+          min="0"
+          step="any"
+          [formControl]="maxTime.value"
+        />
+        <select class="time-unit" aria-label="Najviše – merna jedinica" [formControl]="maxTime.unit">
+          <option value="MIN">minuta</option>
+          <option value="HOUR">sati</option>
+        </select>
+      </div>
+    </fieldset>
+
+    @if (timeError()) {
+      <p class="time-error" role="alert">{{ timeError() }}</p>
+    }
   </form>
 
   @if (error()) {
@@ -23,7 +63,11 @@
     @if (recipes().length === 0) {
       <p class="status-message">
         @if (searchedText()) {
-          Nije pronađen nijedan recept za "{{ searchedText() }}".
+          Nije pronađen nijedan recept za "{{ searchedText() }}"{{
+            searchedByTime() ? ' u zadatom vremenu pripreme' : ''
+          }}.
+        } @else if (searchedByTime()) {
+          Nema recepata u zadatom vremenu pripreme.
         } @else {
           Nema recepata.
         }

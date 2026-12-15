@@ -6,15 +6,19 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, map, of, shareReplay, Subscription, switchMap } from 'rxjs';
 
 import { RecipeService } from '../../../core/services/recipe';
-import { RecipeSearchService } from '../../../core/services/recipe-search';
+import { RecipeSearchFilters, RecipeSearchService } from '../../../core/services/recipe-search';
 import { RecipePageResponse } from '../../../shared/models/recipe';
 import { RecipeSummary } from '../../../shared/models/recipe-summary';
 
 export const SEARCH_PAGE_SIZE = 12;
 export const SEARCH_NAME_MAX_LENGTH = 100;
+export const SEARCH_TIME_MAX_VALUE = 9999;
 
-// Search by recipe name. The text and the page are kept in the address
-// (?q=pita&page=1), so the browser back button and a page refresh work.
+type TimeUnit = 'MIN' | 'HOUR';
+
+// Search by recipe name and preparation time. The text, the time limits (in
+// minutes) and the page are kept in the address
+// (?q=pita&minTime=10&maxTime=120&page=1), so the browser back button and a page refresh work.
 @Component({
   // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
@@ -35,11 +39,16 @@ export class SearchPage {
   });
   readonly maxLength = SEARCH_NAME_MAX_LENGTH;
 
+  // Each limit has its own unit, so "10 minutes to 2 hours" can be entered.
+  readonly minTime = this.createTimeLimit();
+  readonly maxTime = this.createTimeLimit();
+
   readonly recipes = signal<RecipeSummary[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
   // Text that was searched for (shown in the "nothing found" message).
   readonly searchedText = signal('');
+  readonly searchedByTime = signal(false);
   readonly searched = signal(false);
   readonly page = signal(0);
   readonly totalPages = signal(0);
@@ -63,8 +72,13 @@ export class SearchPage {
       const text = params.get('q') ?? '';
       const pageNumber = Number(params.get('page'));
 
+      const minTime = this.parseMinutes(params.get('minTime'));
+      const maxTime = this.parseMinutes(params.get('maxTime'));
+
       this.nameControl.setValue(text);
-      this.runSearch(text.trim(), Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 0);
+      this.showTimeLimit(this.minTime, minTime);
+      this.showTimeLimit(this.maxTime, maxTime);
+      this.runSearch({ name: text.trim(), minTime, maxTime }, Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 0);
     });
   }
 
@@ -76,15 +90,34 @@ export class SearchPage {
 
   // "Pretraži" button / Enter: goes to the first page of the new search.
   submit(): void {
-    if (this.nameControl.invalid) {
+    if (this.nameControl.invalid || this.timeError()) {
       return;
     }
 
     const text = this.nameControl.value.trim();
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: text || null, page: null },
+      queryParams: {
+        q: text || null,
+        minTime: this.toMinutes(this.minTime),
+        maxTime: this.toMinutes(this.maxTime),
+        page: null,
+      },
     });
+  }
+
+  // Message shown under the time fields, or an empty text when they are fine.
+  timeError(): string {
+    if (this.minTime.value.invalid || this.maxTime.value.invalid) {
+      return `Vreme mora biti broj od 0 do ${SEARCH_TIME_MAX_VALUE}.`;
+    }
+
+    const min = this.toMinutes(this.minTime);
+    const max = this.toMinutes(this.maxTime);
+    if (min !== null && max !== null && min > max) {
+      return 'Minimalno vreme ne može biti veće od maksimalnog.';
+    }
+    return '';
   }
 
   goToPage(page: number): void {
@@ -114,13 +147,51 @@ export class SearchPage {
     return `${count} ${word} pronađeno`;
   }
 
-  private runSearch(text: string, page: number): void {
+  private createTimeLimit() {
+    return {
+      value: new FormControl<number | null>(null, [
+        Validators.min(0),
+        Validators.max(SEARCH_TIME_MAX_VALUE),
+      ]),
+      unit: new FormControl<TimeUnit>('MIN', { nonNullable: true }),
+    };
+  }
+
+  // The server works only with minutes, so hours are converted (1.5 h = 90).
+  private toMinutes(limit: typeof this.minTime): number | null {
+    const value = limit.value.value;
+    if (value === null) {
+      return null;
+    }
+    return Math.round(limit.unit.value === 'HOUR' ? value * 60 : value);
+  }
+
+  // A limit from the address. Anything that is not a whole number is ignored.
+  private parseMinutes(text: string | null): number | null {
+    return text !== null && /^\d{1,6}$/.test(text) ? Number(text) : null;
+  }
+
+  // Writes a limit from the address into the fields. Full hours are shown in
+  // hours, but what the user has already typed (e.g. 120 minutes) is kept.
+  private showTimeLimit(limit: typeof this.minTime, minutes: number | null): void {
+    if (this.toMinutes(limit) === minutes) {
+      return;
+    }
+
+    const fullHours = minutes !== null && minutes > 0 && minutes % 60 === 0;
+    limit.unit.setValue(fullHours || (minutes ?? 0) > SEARCH_TIME_MAX_VALUE ? 'HOUR' : 'MIN');
+    limit.value.setValue(
+      minutes !== null && limit.unit.value === 'HOUR' ? minutes / 60 : minutes,
+    );
+  }
+
+  private runSearch(filters: RecipeSearchFilters, page: number): void {
     this.searchSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
 
     this.searchSubscription = forkJoin({
-      result: this.searchService.searchByName(text, page, SEARCH_PAGE_SIZE),
+      result: this.searchService.search(filters, page, SEARCH_PAGE_SIZE),
       types: this.types$,
     })
       .pipe(
@@ -156,7 +227,7 @@ export class SearchPage {
         }),
       )
       .subscribe({
-        next: ({ result, items }) => this.showResult(text, result, items),
+        next: ({ result, items }) => this.showResult(filters, result, items),
         error: (err: HttpErrorResponse) => {
           this.clearRecipes();
           this.error.set(this.errorText(err));
@@ -166,7 +237,7 @@ export class SearchPage {
   }
 
   private showResult(
-    text: string,
+    filters: RecipeSearchFilters,
     result: RecipePageResponse,
     items: { summary: RecipeSummary; image: Blob | null }[],
   ): void {
@@ -177,7 +248,8 @@ export class SearchPage {
         imageUrl: image ? URL.createObjectURL(image) : undefined,
       })),
     );
-    this.searchedText.set(text);
+    this.searchedText.set(filters.name);
+    this.searchedByTime.set(filters.minTime !== null || filters.maxTime !== null);
     this.searched.set(true);
     this.page.set(result.page);
     this.totalPages.set(result.totalPages);
