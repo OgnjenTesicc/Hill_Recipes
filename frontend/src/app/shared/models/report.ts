@@ -19,6 +19,13 @@ export interface Report {
   createdAt: string;
 }
 
+// A report as the administrator sees it. The name is null when it is not known.
+export interface AdminReport extends Report {
+  contentName: string | null;
+  contentRemoved: boolean;
+  reporterUsername: string;
+}
+
 // Used in the title of the report dialog: "Prijavi recept".
 export const REPORT_CONTENT_NAMES: Record<ReportContentType, string> = {
   RECIPE: 'recept',
