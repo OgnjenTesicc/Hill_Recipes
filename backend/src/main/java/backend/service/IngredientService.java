@@ -20,6 +20,7 @@ import backend.entity.IngredientType;
 import backend.repository.AllergenRepository;
 import backend.repository.IngredientCategoryRepository;
 import backend.repository.IngredientRepository;
+import backend.repository.RecipeRepository;
 import backend.util.PageParams;
 
 @Service
@@ -30,12 +31,15 @@ public class IngredientService {
     private final IngredientRepository ingredientRepository;
     private final IngredientCategoryRepository categoryRepository;
     private final AllergenRepository allergenRepository;
+    private final RecipeRepository recipeRepository;
 
     public IngredientService(IngredientRepository ingredientRepository,
-            IngredientCategoryRepository categoryRepository, AllergenRepository allergenRepository) {
+            IngredientCategoryRepository categoryRepository, AllergenRepository allergenRepository,
+            RecipeRepository recipeRepository) {
         this.ingredientRepository = ingredientRepository;
         this.categoryRepository = categoryRepository;
         this.allergenRepository = allergenRepository;
+        this.recipeRepository = recipeRepository;
     }
 
     @Transactional(readOnly = true)
@@ -86,8 +90,12 @@ public class IngredientService {
     public void delete(Long id) {
         Ingredient ingredient = find(id);
 
-        // TODO: refuse deletion when the ingredient is used in a recipe, an inventory
-        // or a shopping list, once those are implemented.
+        if (recipeRepository.existsByIngredients_Ingredient_Id(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Namirnica se koristi u receptima i ne može se obrisati");
+        }
+
+        // The check for the inventory and the shopping lists is added with those cards.
         ingredientRepository.delete(ingredient);
     }
 
