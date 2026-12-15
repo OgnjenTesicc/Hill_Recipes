@@ -31,6 +31,10 @@
         <dd>{{ r.createdAt | date: 'dd.MM.yyyy. HH:mm' }}</dd>
         <dt>Vrsta sadržaja</dt>
         <dd>{{ contentLabels[r.contentType] }}</dd>
+        @if (r.rejectionReason) {
+          <dt>Razlog odbijanja</dt>
+          <dd class="long-text">{{ r.rejectionReason }}</dd>
+        }
       </dl>
     </article>
 
@@ -63,5 +67,44 @@
         <p class="muted">Učitavanje recepta...</p>
       }
     </article>
+
+    @if (r.status === 'NEW') {
+      <article class="card">
+        <h2>Odluka</h2>
+        <p class="muted">Korisnik koji je poslao prijavu dobija obaveštenje o odluci.</p>
+
+        <div class="decision">
+          @if (canRemoveContent(r)) {
+            <label class="remove-option">
+              <input type="checkbox" [formControl]="removeContent" />
+              Ukloni prijavljeni recept
+            </label>
+          }
+          <button type="button" class="accept-button" [disabled]="saving()" (click)="accept(r)">
+            Prihvati prijavu
+          </button>
+        </div>
+
+        <div class="decision">
+          <label for="rejection-reason">Razlog odbijanja</label>
+          <textarea
+            id="rejection-reason"
+            rows="3"
+            [maxlength]="reasonMaxLength"
+            [formControl]="rejectionReason"
+          ></textarea>
+          @if (rejectionReason.touched && rejectionReason.invalid) {
+            <p class="error-text" role="alert">Razlog odbijanja je obavezan.</p>
+          }
+          <button type="button" class="reject-button" [disabled]="saving()" (click)="reject(r)">
+            Odbij prijavu
+          </button>
+        </div>
+
+        @if (decisionError()) {
+          <p class="error-text" role="alert">{{ decisionError() }}</p>
+        }
+      </article>
+    }
   }
 </section>

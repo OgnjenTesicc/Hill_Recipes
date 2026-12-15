@@ -19,6 +19,7 @@ public record AdminReportResponse(
         String description,
         ReportStatus status,
         String reporterUsername,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String rejectionReason
 ) {
 }

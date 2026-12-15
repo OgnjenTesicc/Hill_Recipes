@@ -23,6 +23,15 @@ export class AdminReportService {
     return this.http.get<AdminReport>(`${API_URL}/admin/reports/${id}`);
   }
 
+  // removeContent: the reported recipe is removed as well.
+  acceptReport(id: number, removeContent: boolean): Observable<AdminReport> {
+    return this.http.put<AdminReport>(`${API_URL}/admin/reports/${id}/accept`, { removeContent });
+  }
+
+  rejectReport(id: number, reason: string): Observable<AdminReport> {
+    return this.http.put<AdminReport>(`${API_URL}/admin/reports/${id}/reject`, { reason });
+  }
+
   // The reported recipe, also when it has been removed.
   getReportedRecipe(id: number): Observable<RecipeDetailsResponse> {
     return this.http.get<RecipeDetailsResponse>(`${API_URL}/admin/recipes/${id}`);

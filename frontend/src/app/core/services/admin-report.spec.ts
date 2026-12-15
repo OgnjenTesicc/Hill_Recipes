@@ -31,6 +31,21 @@ describe('AdminReportService', () => {
     }
   });
 
+  it('sends the decision of the administrator', () => {
+    service.acceptReport(7, true).subscribe();
+    service.rejectReport(8, 'Sadržaj je u redu.').subscribe();
+
+    const accept = httpMock.expectOne(`${API_URL}/admin/reports/7/accept`);
+    expect(accept.request.method).toBe('PUT');
+    expect(accept.request.body).toEqual({ removeContent: true });
+    accept.flush({});
+
+    const reject = httpMock.expectOne(`${API_URL}/admin/reports/8/reject`);
+    expect(reject.request.method).toBe('PUT');
+    expect(reject.request.body).toEqual({ reason: 'Sadržaj je u redu.' });
+    reject.flush({});
+  });
+
   it('loads the reported recipe and its image from the administrator endpoints', () => {
     service.getReportedRecipe(3).subscribe();
     service.getReportedRecipeImage(3).subscribe();
