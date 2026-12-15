@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -195,5 +196,220 @@ public class RecipeRepositoryIntegrationTest {
                 0,
                 new BigDecimal("250.5")
                         .compareTo(savedIngredient.getQuantity()));
+    }
+
+    // Recipe media, origin and story tests
+
+    @Test
+    public void shouldPersistRecipeOrigin() {
+
+        recipe.setOriginCountry("Italy");
+        recipe.setOriginRegion("Campania");
+        recipe.setOriginCity("Naples");
+
+        recipeRepository.saveAndFlush(recipe);
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertEquals(
+                "Italy", savedRecipe.getOriginCountry());
+
+        assertEquals(
+                "Campania", savedRecipe.getOriginRegion());
+
+        assertEquals(
+                "Naples", savedRecipe.getOriginCity());
+    }
+
+    @Test
+    public void shouldPersistRecipeStory() {
+
+        String story = "Traditional Neapolitan pizza.\n"
+                + "A recipe passed down through generations.";
+
+        recipe.setStory(story);
+
+        recipeRepository.saveAndFlush(recipe);
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertEquals(story, savedRecipe.getStory());
+    }
+
+    @Test
+    public void shouldPersistLongRecipeStory() {
+
+        String story = "a".repeat(10000);
+
+        recipe.setStory(story);
+
+        recipeRepository.saveAndFlush(recipe);
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertEquals(story, savedRecipe.getStory());
+
+        assertEquals(
+                10000, savedRecipe.getStory().length());
+    }
+
+    @Test
+    public void shouldPersistAdditionalImagesInOrder() {
+
+        recipe.addAdditionalImage("first.png");
+        recipe.addAdditionalImage("second.jpg");
+        recipe.addAdditionalImage("third.png");
+
+        recipeRepository.saveAndFlush(recipe);
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertEquals(
+                List.of(
+                        "first.png",
+                        "second.jpg",
+                        "third.png"),
+                savedRecipe.getAdditionalImages());
+
+        assertEquals(
+                "test.png",
+                savedRecipe.getMainImagePath());
+    }
+
+    @Test
+    public void shouldPersistUploadedVideoPath() {
+
+        recipe.setVideoPath("recipe.mp4");
+
+        recipeRepository.saveAndFlush(recipe);
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertEquals(
+                "recipe.mp4",
+                savedRecipe.getVideoPath());
+
+        assertNull(savedRecipe.getVideoUrl());
+    }
+
+    @Test
+    public void shouldPersistExternalVideoLink() {
+
+        recipe.setVideoUrl(
+                "https://example.com/video.mp4");
+
+        recipeRepository.saveAndFlush(recipe);
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertEquals(
+                "https://example.com/video.mp4",
+                savedRecipe.getVideoUrl());
+
+        assertNull(savedRecipe.getVideoPath());
+    }
+
+    @Test
+    public void shouldPersistRecipeWithoutOptionalMedia() {
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertNull(savedRecipe.getOriginCountry());
+        assertNull(savedRecipe.getOriginRegion());
+        assertNull(savedRecipe.getOriginCity());
+        assertNull(savedRecipe.getStory());
+        assertNull(savedRecipe.getVideoPath());
+        assertNull(savedRecipe.getVideoUrl());
+
+        assertTrue(
+                savedRecipe.getAdditionalImages().isEmpty());
+    }
+
+    @Test
+    public void shouldPreserveMediaAfterSoftDelete() {
+
+        recipe.setOriginCountry("Italy");
+        recipe.setStory("Traditional pizza.");
+        recipe.setVideoPath("recipe.mp4");
+
+        recipe.addAdditionalImage("first.png");
+        recipe.addAdditionalImage("second.jpg");
+
+        recipe.setRemoved(true);
+
+        recipeRepository.saveAndFlush(recipe);
+
+        Long recipeId = recipe.getId();
+
+        entityManager.clear();
+
+        assertTrue(
+                recipeRepository
+                        .findByIdAndRemovedFalse(recipeId)
+                        .isEmpty());
+
+        Recipe savedRecipe = recipeRepository
+                .findById(recipeId)
+                .orElseThrow();
+
+        assertTrue(savedRecipe.isRemoved());
+
+        assertEquals(
+                "Italy",
+                savedRecipe.getOriginCountry());
+
+        assertEquals(
+                "Traditional pizza.",
+                savedRecipe.getStory());
+
+        assertEquals(
+                "recipe.mp4",
+                savedRecipe.getVideoPath());
+
+        assertEquals(
+                List.of("first.png", "second.jpg"),
+                savedRecipe.getAdditionalImages());
     }
 }

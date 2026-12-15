@@ -1,3 +1,4 @@
+
 package backend.controller;
 
 import java.security.Principal;
@@ -48,5 +49,38 @@ public class AdminRecipeController {
         return ResponseEntity.ok()
                 .contentType(contentType)
                 .body(image);
+    }
+
+    @GetMapping("/{id}/images/{index}")
+    public ResponseEntity<Resource> getAdditionalImage(
+            @PathVariable("id") Long id,
+            @PathVariable("index") int index,
+            Principal principal) {
+
+        Resource image =
+                recipeService.getAdditionalImageForAdmin(
+                        id, index, principal.getName());
+
+        MediaType contentType = image.getFilename().endsWith(".png")
+                ? MediaType.IMAGE_PNG
+                : MediaType.IMAGE_JPEG;
+
+        return ResponseEntity.ok()
+                .contentType(contentType)
+                .body(image);
+    }
+
+    @GetMapping("/{id}/video")
+    public ResponseEntity<Resource> getRecipeVideo(
+            @PathVariable("id") Long id,
+            Principal principal) {
+
+        Resource video =
+                recipeService.getRecipeVideoForAdmin(
+                        id, principal.getName());
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.valueOf("video/mp4"))
+                .body(video);
     }
 }

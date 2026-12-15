@@ -58,6 +58,32 @@ public class Recipe {
             orphanRemoval = true)
     private List<RecipeIngredient> ingredients = new ArrayList<>();
 
+    @Column
+    private String originCountry;
+
+    @Column
+    private String originRegion;
+
+    @Column
+    private String originCity;
+
+    @Column(columnDefinition = "TEXT")
+    private String story;
+
+    @Column
+    private String videoPath;
+
+    @Column(length = 2048)
+    private String videoUrl;
+
+    @ElementCollection
+    @CollectionTable(
+            name = "recipe_additional_images",
+            joinColumns = @JoinColumn(name = "recipe_id"))
+    @Column(name = "image_path", nullable = false)
+    @OrderColumn(name = "image_order")
+    private List<String> additionalImages = new ArrayList<>();
+
     public Recipe() {
     }
 
@@ -169,5 +195,65 @@ public class Recipe {
     public void removeIngredient(RecipeIngredient ingredient) {
         ingredients.remove(ingredient);
         ingredient.setRecipe(null);
+    }
+
+    public String getOriginCountry() {
+        return originCountry;
+    }
+
+    public void setOriginCountry(String originCountry) {
+        this.originCountry = originCountry;
+    }
+
+    public String getOriginRegion() {
+        return originRegion;
+    }
+
+    public void setOriginRegion(String originRegion) {
+        this.originRegion = originRegion;
+    }
+
+    public String getOriginCity() {
+        return originCity;
+    }
+
+    public void setOriginCity(String originCity) {
+        this.originCity = originCity;
+    }
+
+    public String getStory() {
+        return story;
+    }
+
+    public void setStory(String story) {
+        this.story = story;
+    }
+
+    public String getVideoPath() {
+        return videoPath;
+    }
+
+    public void setVideoPath(String videoPath) {
+        this.videoPath = videoPath;
+    }
+
+    public String getVideoUrl() {
+        return videoUrl;
+    }
+
+    public void setVideoUrl(String videoUrl) {
+        this.videoUrl = videoUrl;
+    }
+
+    public List<String> getAdditionalImages() {
+        return additionalImages;
+    }
+
+    public void addAdditionalImage(String imagePath) {
+        additionalImages.add(imagePath);
+    }
+
+    public void removeAdditionalImage(String imagePath) {
+        additionalImages.remove(imagePath);
     }
 }

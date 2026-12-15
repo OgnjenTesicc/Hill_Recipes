@@ -1,6 +1,8 @@
+
 package backend.controller;
 
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -16,11 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import backend.dto.CreateRecipeRequest;
+import backend.dto.RecipeDetailsResponse;
+import backend.dto.RecipePageResponse;
 import backend.dto.RecipeResponse;
 import backend.service.RecipeService;
 import jakarta.validation.Valid;
-import backend.dto.RecipePageResponse;
-import backend.dto.RecipeDetailsResponse;
 
 @RestController
 @RequestMapping("/api/recipes")
@@ -36,13 +38,22 @@ public class RecipeController {
     public ResponseEntity<RecipeResponse> createRecipe(
             Principal principal,
             @Valid @ModelAttribute CreateRecipeRequest request,
+
             @RequestParam(value = "image", required = false)
-            MultipartFile image) {
+            MultipartFile image,
+
+            @RequestParam(value = "additionalImages", required = false)
+            List<MultipartFile> additionalImages,
+
+            @RequestParam(value = "video", required = false)
+            MultipartFile video) {
 
         RecipeResponse response = recipeService.createRecipe(
                 principal.getName(),
                 request,
-                image);
+                image,
+                additionalImages,
+                video);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -66,7 +77,8 @@ public class RecipeController {
     public ResponseEntity<RecipeDetailsResponse> getRecipeById(
             @PathVariable("id") Long id) {
 
-        return ResponseEntity.ok(recipeService.getRecipeById(id));
+        return ResponseEntity.ok(
+                recipeService.getRecipeById(id));
     }
 
     @GetMapping("/{id}/image")
@@ -82,5 +94,33 @@ public class RecipeController {
         return ResponseEntity.ok()
                 .contentType(contentType)
                 .body(image);
+    }
+
+    @GetMapping("/{id}/images/{index}")
+    public ResponseEntity<Resource> getAdditionalImage(
+            @PathVariable("id") Long id,
+            @PathVariable("index") int index) {
+
+        Resource image = recipeService.getAdditionalImage(
+                id, index);
+
+        MediaType contentType = image.getFilename().endsWith(".png")
+                ? MediaType.IMAGE_PNG
+                : MediaType.IMAGE_JPEG;
+
+        return ResponseEntity.ok()
+                .contentType(contentType)
+                .body(image);
+    }
+
+    @GetMapping("/{id}/video")
+    public ResponseEntity<Resource> getRecipeVideo(
+            @PathVariable("id") Long id) {
+
+        Resource video = recipeService.getRecipeVideo(id);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.valueOf("video/mp4"))
+                .body(video);
     }
 }

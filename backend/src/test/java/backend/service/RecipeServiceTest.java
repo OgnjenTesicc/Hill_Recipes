@@ -54,6 +54,9 @@ public class RecipeServiceTest {
     @Mock
     private RecipeImageService recipeImageService;
 
+    @Mock
+    private RecipeVideoService recipeVideoService;
+
     @InjectMocks
     private RecipeService recipeService;
 
