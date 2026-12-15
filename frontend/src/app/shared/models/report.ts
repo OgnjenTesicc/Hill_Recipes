@@ -24,6 +24,7 @@ export interface AdminReport extends Report {
   contentName: string | null;
   contentRemoved: boolean;
   reporterUsername: string;
+  rejectionReason: string | null;
 }
 
 // Used in the title of the report dialog: "Prijavi recept".

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.AdminReportResponse;
+import backend.entity.NotificationType;
 import backend.entity.Recipe;
 import backend.entity.Report;
 import backend.entity.ReportContentType;
@@ -25,10 +26,15 @@ public class AdminReportService {
 
     private final ReportRepository reportRepository;
     private final RecipeRepository recipeRepository;
+    private final RecipeService recipeService;
+    private final NotificationService notificationService;
 
-    public AdminReportService(ReportRepository reportRepository, RecipeRepository recipeRepository) {
+    public AdminReportService(ReportRepository reportRepository, RecipeRepository recipeRepository,
+            RecipeService recipeService, NotificationService notificationService) {
         this.reportRepository = reportRepository;
         this.recipeRepository = recipeRepository;
+        this.recipeService = recipeService;
+        this.notificationService = notificationService;
     }
 
     /** Reports that wait for a decision, the newest first. */
@@ -47,6 +53,52 @@ public class AdminReportService {
     public AdminReportResponse getReport(Long id) {
         Report report = findReport(id);
         return toResponse(report, findReportedRecipe(report));
+    }
+
+    /**
+     * Accepts a new report and tells the reporter about it. The reported recipe
+     * is removed when the administrator has chosen so.
+     */
+    @Transactional
+    public AdminReportResponse acceptReport(String adminUsername, Long id, boolean removeContent) {
+        Report report = findNewReport(id);
+        Recipe recipe = findReportedRecipe(report);
+
+        boolean remove = removeContent && recipe != null && !recipe.isRemoved();
+        if (remove) {
+            recipeService.removeRecipeByAdmin(recipe.getId(), adminUsername);
+        }
+
+        report.setStatus(ReportStatus.ACCEPTED);
+        Report saved = reportRepository.save(report);
+
+        notificationService.send(saved.getReporter(), NotificationType.REPORT,
+                "Vaša prijava (" + contentText(saved, recipe) + ") je prihvaćena."
+                        + (remove ? " Prijavljeni recept je uklonjen." : ""));
+
+        return toResponse(saved, recipe);
+    }
+
+    /** Rejects a new report and tells the reporter the reason. */
+    @Transactional
+    public AdminReportResponse rejectReport(Long id, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Razlog odbijanja je obavezan.");
+        }
+
+        Report report = findNewReport(id);
+        Recipe recipe = findReportedRecipe(report);
+
+        report.setStatus(ReportStatus.REJECTED);
+        report.setRejectionReason(reason.trim());
+        Report saved = reportRepository.save(report);
+
+        notificationService.send(saved.getReporter(), NotificationType.REPORT,
+                "Vaša prijava (" + contentText(saved, recipe) + ") je odbijena. Razlog: "
+                        + saved.getRejectionReason());
+
+        return toResponse(saved, recipe);
     }
 
     private List<AdminReportResponse> findByStatuses(Collection<ReportStatus> statuses) {
@@ -75,6 +127,29 @@ public class AdminReportService {
                         HttpStatus.NOT_FOUND, "Prijava nije pronađena."));
     }
 
+    private Report findNewReport(Long id) {
+        Report report = findReport(id);
+        if (report.getStatus() == ReportStatus.WITHDRAWN) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Korisnik je povukao ovu prijavu.");
+        }
+        if (report.getStatus() != ReportStatus.NEW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Prijava je već obrađena.");
+        }
+        return report;
+    }
+
+    /** What was reported, for the message to the reporter, e.g. recept "Gulaš". */
+    private static String contentText(Report report, Recipe recipe) {
+        if (recipe != null) {
+            return "recept \"" + recipe.getName() + "\"";
+        }
+        return switch (report.getContentType()) {
+            case RECIPE -> "recept";
+            case COMMENT -> "komentar";
+            case PHOTO -> "fotografija";
+        };
+    }
+
     /** The reported recipe (also a removed one), or null for other content. */
     private Recipe findReportedRecipe(Report report) {
         if (report.getContentType() != ReportContentType.RECIPE) {
@@ -94,6 +169,7 @@ public class AdminReportService {
                 report.getDescription(),
                 report.getStatus(),
                 report.getReporter().getUsername(),
-                report.getCreatedAt());
+                report.getCreatedAt(),
+                report.getRejectionReason());
     }
 }

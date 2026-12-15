@@ -47,6 +47,10 @@ public class Report {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    // Written by the administrator, only for rejected reports.
+    @Column(length = 500)
+    private String rejectionReason;
+
     public Report() {
     }
 
@@ -112,5 +116,13 @@ public class Report {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
     }
 }

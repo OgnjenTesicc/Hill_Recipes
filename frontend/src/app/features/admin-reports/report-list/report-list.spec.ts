@@ -22,6 +22,7 @@ describe('ReportList', () => {
     description: null,
     status: 'NEW',
     reporterUsername: 'marko',
+    rejectionReason: null,
     createdAt: '2026-12-01T10:00:00',
     ...over,
   });
