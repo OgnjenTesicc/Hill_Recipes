@@ -1,0 +1,65 @@
+<section class="report-list">
+  <a class="back-link" routerLink="/admin">← Administracija</a>
+  <h1>Prijave sadržaja</h1>
+
+  <nav class="list-switch" aria-label="Vrsta prijava">
+    <a
+      [routerLink]="[]"
+      [class.active]="!processed()"
+      [attr.aria-current]="processed() ? null : 'page'"
+      >Aktivne</a
+    >
+    <a
+      [routerLink]="[]"
+      [queryParams]="{ list: 'processed' }"
+      [class.active]="processed()"
+      [attr.aria-current]="processed() ? 'page' : null"
+      >Obrađene</a
+    >
+  </nav>
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje prijava...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (reports().length === 0) {
+    <p class="status-message">
+      {{ processed() ? 'Još nema obrađenih prijava.' : 'Nema aktivnih prijava.' }}
+    </p>
+  } @else {
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Sadržaj</th>
+            <th>Vrsta</th>
+            <th>Razlog</th>
+            <th>Prijavio</th>
+            <th>Datum</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (report of reports(); track report.id) {
+            <tr>
+              <td class="content-name">{{ contentName(report) }}</td>
+              <td>{{ contentLabels[report.contentType] }}</td>
+              <td>{{ report.reason }}</td>
+              <td>{{ report.reporterUsername }}</td>
+              <td class="date">{{ report.createdAt | date: 'dd.MM.yyyy.' }}</td>
+              <td>
+                <span class="chip" [class]="'chip-' + report.status.toLowerCase()">
+                  {{ statusLabels[report.status] }}
+                </span>
+              </td>
+              <td class="action">
+                <a class="open-link" [routerLink]="['/admin/reports', report.id]">Otvori</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

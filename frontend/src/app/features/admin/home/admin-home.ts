@@ -19,5 +19,6 @@ export class AdminHome {
     { path: 'ingredient-categories', title: 'Kategorije namirnica', description: 'Grupe u koje se razvrstavaju namirnice.' },
     { path: 'allergens', title: 'Alergeni', description: 'Lista alergena i njihovi opisi.' },
     { path: 'ingredients', title: 'Namirnice', description: 'Sve namirnice sa kategorijom, jedinicom i alergenima.' },
+    { path: 'reports', title: 'Prijave sadržaja', description: 'Aktivne i obrađene prijave korisnika.' },
   ];
 }
