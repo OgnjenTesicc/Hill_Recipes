@@ -26,12 +26,13 @@ public class RecipeSearchService {
     }
 
     /**
-     * Searches recipes by name. The name only has to contain the given text
-     * (any letter case). An empty text returns all recipes. The newest recipes
-     * come first.
+     * Searches recipes by name and preparation time. The name only has to
+     * contain the given text (any letter case). An empty text matches all names.
+     * The time limits are in minutes and both are optional (null = no limit).
+     * The newest recipes come first.
      */
     @Transactional(readOnly = true)
-    public RecipePageResponse searchByName(String name, int page, int size) {
+    public RecipePageResponse search(String name, Integer minTime, Integer maxTime, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Neispravni parametri paginacije.");
@@ -44,11 +45,25 @@ public class RecipeSearchService {
                     "Naziv za pretragu može imati najviše " + MAX_NAME_LENGTH + " karaktera.");
         }
 
+        if ((minTime != null && minTime < 0) || (maxTime != null && maxTime < 0)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Vreme pripreme ne može biti negativno.");
+        }
+        if (minTime != null && maxTime != null && minTime > maxTime) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Minimalno vreme ne može biti veće od maksimalnog.");
+        }
+
+        // A missing limit is replaced with a value that lets every recipe through.
+        int from = minTime == null ? 0 : minTime;
+        int to = maxTime == null ? Integer.MAX_VALUE : maxTime;
+
         PageRequest pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
 
         Page<RecipeResponse> recipes = recipeRepository
-                .findByNameContainingIgnoreCase(text, pageable)
+                .findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                        text, from, to, pageable)
                 .map(RecipeSearchService::toResponse);
 
         return new RecipePageResponse(

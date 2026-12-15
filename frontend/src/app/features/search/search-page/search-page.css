@@ -56,6 +56,58 @@ h1 {
   cursor: default;
 }
 
+.time-filter {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.time-filter legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+.time-limit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--app-muted);
+}
+
+.time-value,
+.time-unit {
+  height: 44px;
+  padding: 0 16px;
+  border: 2px solid #d9c7b0;
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: 600 15px 'Nunito', system-ui, sans-serif;
+}
+
+.time-value {
+  width: 110px;
+}
+
+.time-value:focus-visible,
+.time-unit:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.time-error {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--app-error);
+}
+
 .visually-hidden {
   position: absolute;
   left: -9999px;
