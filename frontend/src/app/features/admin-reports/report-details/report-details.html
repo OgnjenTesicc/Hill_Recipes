@@ -1,0 +1,67 @@
+<section class="report-details">
+  <a
+    class="back-link"
+    routerLink="/admin/reports"
+    [queryParams]="report() && report()?.status !== 'NEW' ? { list: 'processed' } : {}"
+    >← Prijave sadržaja</a
+  >
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje prijave...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (report(); as r) {
+    <header>
+      <h1>Prijava #{{ r.id }}</h1>
+      <span class="chip" [class]="'chip-' + r.status.toLowerCase()">{{ statusLabels[r.status] }}</span>
+    </header>
+
+    <article class="card">
+      <h2>Podaci o prijavi</h2>
+      <dl>
+        <dt>Razlog</dt>
+        <dd>{{ r.reason }}</dd>
+        @if (r.description) {
+          <dt>Opis</dt>
+          <dd class="long-text">{{ r.description }}</dd>
+        }
+        <dt>Prijavio</dt>
+        <dd>{{ r.reporterUsername }}</dd>
+        <dt>Datum</dt>
+        <dd>{{ r.createdAt | date: 'dd.MM.yyyy. HH:mm' }}</dd>
+        <dt>Vrsta sadržaja</dt>
+        <dd>{{ contentLabels[r.contentType] }}</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <h2>Prijavljeni sadržaj</h2>
+
+      @if (r.contentType !== 'RECIPE') {
+        <p class="muted">{{ contentLabels[r.contentType] }} #{{ r.contentId }}. Sadržaj ove vrste nije moguće prikazati.</p>
+      } @else if (recipeError()) {
+        <p class="error-text" role="alert">{{ recipeError() }}</p>
+      } @else if (recipe(); as content) {
+        <div class="content">
+          @if (imageUrl(); as url) {
+            <img [src]="url" [alt]="content.name" />
+          }
+          <div>
+            <h3>{{ content.name }}</h3>
+            <p class="muted">Autor: {{ content.authorUsername }}</p>
+            @if (content.story) {
+              <p class="long-text">{{ content.story }}</p>
+            }
+            @if (r.contentRemoved) {
+              <p class="removed">Recept je uklonjen i korisnici ga više ne vide.</p>
+            } @else {
+              <a class="open-link" [routerLink]="['/recipes', r.contentId]">Otvori prijavljeni sadržaj</a>
+            }
+          </div>
+        </div>
+      } @else {
+        <p class="muted">Učitavanje recepta...</p>
+      }
+    </article>
+  }
+</section>

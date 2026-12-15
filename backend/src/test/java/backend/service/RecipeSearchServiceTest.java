@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,12 +71,13 @@ public class RecipeSearchServiceTest {
     @Test
     public void searchReturnsMatchingRecipesWithPageInfo() {
         Pageable pageable = PageRequest.of(0, 12);
-        when(recipeRepository.findByNameContainingIgnoreCase(eq("pita"), any(Pageable.class)))
+        when(recipeRepository.findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq("pita"), eq(0), eq(Integer.MAX_VALUE), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(
                         List.of(recipe(10L, "Pita sa sirom"), recipe(11L, "Pita od jabuka")),
                         pageable, 2));
 
-        RecipePageResponse response = recipeSearchService.searchByName("pita", 0, 12);
+        RecipePageResponse response = recipeSearchService.search("pita", null, null, 0, 12);
 
         assertEquals(2, response.content().size());
         assertEquals("Pita sa sirom", response.content().get(0).name());
@@ -89,13 +91,15 @@ public class RecipeSearchServiceTest {
 
     @Test
     public void searchTrimsTheNameAndSortsNewestFirst() {
-        when(recipeRepository.findByNameContainingIgnoreCase(eq("pita"), any(Pageable.class)))
+        when(recipeRepository.findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq("pita"), eq(0), eq(Integer.MAX_VALUE), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        recipeSearchService.searchByName("   pita  ", 2, 6);
+        recipeSearchService.search("   pita  ", null, null, 2, 6);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(recipeRepository).findByNameContainingIgnoreCase(eq("pita"), captor.capture());
+        verify(recipeRepository).findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq("pita"), eq(0), eq(Integer.MAX_VALUE), captor.capture());
         Pageable used = captor.getValue();
         assertEquals(2, used.getPageNumber());
         assertEquals(6, used.getPageSize());
@@ -105,19 +109,21 @@ public class RecipeSearchServiceTest {
 
     @Test
     public void emptyOrMissingNameSearchesAllRecipes() {
-        when(recipeRepository.findByNameContainingIgnoreCase(eq(""), any(Pageable.class)))
+        when(recipeRepository.findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq(""), eq(0), eq(Integer.MAX_VALUE), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(recipe(1L, "Gulaš"))));
 
-        assertEquals(1, recipeSearchService.searchByName("   ", 0, 12).content().size());
-        assertEquals(1, recipeSearchService.searchByName(null, 0, 12).content().size());
+        assertEquals(1, recipeSearchService.search("   ", null, null, 0, 12).content().size());
+        assertEquals(1, recipeSearchService.search(null, null, null, 0, 12).content().size());
     }
 
     @Test
     public void searchWithNoResultsReturnsEmptyPage() {
-        when(recipeRepository.findByNameContainingIgnoreCase(eq("xyz"), any(Pageable.class)))
+        when(recipeRepository.findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq("xyz"), eq(0), eq(Integer.MAX_VALUE), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 12), 0));
 
-        RecipePageResponse response = recipeSearchService.searchByName("xyz", 0, 12);
+        RecipePageResponse response = recipeSearchService.search("xyz", null, null, 0, 12);
 
         assertTrue(response.content().isEmpty());
         assertEquals(0, response.totalElements());
@@ -126,13 +132,14 @@ public class RecipeSearchServiceTest {
     @Test
     public void searchRejectsInvalidPagination() {
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
-                () -> recipeSearchService.searchByName("pita", -1, 12)).getStatusCode());
+                () -> recipeSearchService.search("pita", null, null, -1, 12)).getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
-                () -> recipeSearchService.searchByName("pita", 0, 0)).getStatusCode());
+                () -> recipeSearchService.search("pita", null, null, 0, 0)).getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
-                () -> recipeSearchService.searchByName("pita", 0, 51)).getStatusCode());
+                () -> recipeSearchService.search("pita", null, null, 0, 51)).getStatusCode());
 
-        verify(recipeRepository, never()).findByNameContainingIgnoreCase(any(), any());
+        verify(recipeRepository, never()).findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                any(), anyInt(), anyInt(), any());
     }
 
     @Test
@@ -140,9 +147,50 @@ public class RecipeSearchServiceTest {
         String tooLong = "a".repeat(RecipeSearchService.MAX_NAME_LENGTH + 1);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> recipeSearchService.searchByName(tooLong, 0, 12));
+                () -> recipeSearchService.search(tooLong, null, null, 0, 12));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        verify(recipeRepository, never()).findByNameContainingIgnoreCase(any(), any());
+        verify(recipeRepository, never()).findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                any(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    public void searchUsesBothTimeLimits() {
+        when(recipeRepository.findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq("pita"), eq(10), eq(120), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(recipe(10L, "Pita sa sirom"))));
+
+        assertEquals(1, recipeSearchService.search("pita", 10, 120, 0, 12).content().size());
+    }
+
+    @Test
+    public void searchWorksWithOnlyMinimumTime() {
+        when(recipeRepository.findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq("pita"), eq(10), eq(Integer.MAX_VALUE), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(recipe(10L, "Pita sa sirom"))));
+
+        assertEquals(1, recipeSearchService.search("pita", 10, null, 0, 12).content().size());
+    }
+
+    @Test
+    public void searchWorksWithOnlyMaximumTime() {
+        when(recipeRepository.findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                eq("pita"), eq(0), eq(120), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(recipe(10L, "Pita sa sirom"))));
+
+        assertEquals(1, recipeSearchService.search("pita", null, 120, 0, 12).content().size());
+    }
+
+    @Test
+    public void searchRejectsInvalidTimeLimits() {
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> recipeSearchService.search("pita", -1, null, 0, 12)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> recipeSearchService.search("pita", null, -1, 0, 12)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> recipeSearchService.search("pita", 120, 10, 0, 12)).getStatusCode());
+
+        verify(recipeRepository, never()).findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+                any(), anyInt(), anyInt(), any());
     }
 }

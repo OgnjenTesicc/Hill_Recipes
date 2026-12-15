@@ -13,8 +13,10 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
     long countByAuthorId(Long authorId);
 
-    // Search by name: case-insensitive, the name only has to contain the text.
-    Page<Recipe> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    // Search: the name only has to contain the text (any letter case), and the
+    // preparation time (in minutes) has to be between the two limits, including them.
+    Page<Recipe> findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
+            String name, int minTime, int maxTime, Pageable pageable);
 
     Optional<Recipe> findByIdAndRemovedFalse(Long id);
 

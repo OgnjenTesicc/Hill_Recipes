@@ -16,7 +16,7 @@ describe('SearchPage', () => {
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let navigate: ReturnType<typeof vi.spyOn>;
 
-  const searchService = { searchByName: vi.fn() };
+  const searchService = { search: vi.fn() };
   const recipeService = { getRecipeTypes: vi.fn(), getRecipeImage: vi.fn() };
 
   const recipe = (id: number, name: string): RecipeResponse => ({
@@ -44,11 +44,11 @@ describe('SearchPage', () => {
   });
 
   const setup = async (queryParams: Record<string, string>, result: RecipePageResponse) => {
-    searchService.searchByName.mockReset();
+    searchService.search.mockReset();
     recipeService.getRecipeTypes.mockReset();
     recipeService.getRecipeImage.mockReset();
 
-    searchService.searchByName.mockReturnValue(of(result));
+    searchService.search.mockReturnValue(of(result));
     recipeService.getRecipeTypes.mockImplementation((kind: string) =>
       of(
         kind === 'DISH'
@@ -80,13 +80,18 @@ describe('SearchPage', () => {
     await fixture.whenStable();
   };
 
+  const filters = (name: string, minTime: number | null = null, maxTime: number | null = null) => ({
+    name,
+    minTime,
+    maxTime,
+  });
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   const cards = () => (fixture.nativeElement as HTMLElement).querySelectorAll('app-recipe-card');
 
   it('searches with the text from the address and shows the recipe cards', async () => {
     await setup({ q: 'pita' }, page([recipe(1, 'Pita sa sirom'), recipe(2, 'Pita od jabuka')]));
 
-    expect(searchService.searchByName).toHaveBeenCalledWith('pita', 0, 12);
+    expect(searchService.search).toHaveBeenCalledWith(filters('pita'), 0, 12);
     expect(component.nameControl.value).toBe('pita');
     expect(cards().length).toBe(2);
     expect(text()).toContain('Pita sa sirom');
@@ -97,7 +102,7 @@ describe('SearchPage', () => {
   it('shows all recipes when the address has no text', async () => {
     await setup({}, page([recipe(1, 'Gulaš')]));
 
-    expect(searchService.searchByName).toHaveBeenCalledWith('', 0, 12);
+    expect(searchService.search).toHaveBeenCalledWith(filters(''), 0, 12);
     expect(cards().length).toBe(1);
   });
 
@@ -126,7 +131,12 @@ describe('SearchPage', () => {
     component.submit();
 
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate.mock.calls[0][1].queryParams).toEqual({ q: 'pita', page: null });
+    expect(navigate.mock.calls[0][1].queryParams).toEqual({
+      q: 'pita',
+      minTime: null,
+      maxTime: null,
+      page: null,
+    });
   });
 
   it('searches when the form is sent and does not reload the page', async () => {
@@ -140,7 +150,12 @@ describe('SearchPage', () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate.mock.calls[0][1].queryParams).toEqual({ q: 'pita', page: null });
+    expect(navigate.mock.calls[0][1].queryParams).toEqual({
+      q: 'pita',
+      minTime: null,
+      maxTime: null,
+      page: null,
+    });
   });
 
   it('does not search when the text is too long', async () => {
@@ -165,13 +180,13 @@ describe('SearchPage', () => {
   it('asks for the page from the address', async () => {
     await setup({ q: 'pita', page: '2' }, page([recipe(1, 'Pita')], { page: 2, totalPages: 3 }));
 
-    expect(searchService.searchByName).toHaveBeenCalledWith('pita', 2, 12);
+    expect(searchService.search).toHaveBeenCalledWith(filters('pita'), 2, 12);
     expect(text()).toContain('Strana 3 od 3');
   });
 
   it('shows an error when the search fails', async () => {
     await setup({ q: 'pita' }, page([]));
-    searchService.searchByName.mockReturnValue(
+    searchService.search.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500 })),
     );
 
@@ -191,5 +206,77 @@ describe('SearchPage', () => {
     expect(component.foundText(11)).toBe('11 recepata pronađeno');
     expect(component.foundText(21)).toBe('21 recept pronađeno');
     expect(component.foundText(24)).toBe('24 recepta pronađeno');
+  });
+
+  it('sends the time limits in minutes when they are entered in different units', async () => {
+    await setup({}, page([]));
+
+    component.minTime.value.setValue(10);
+    component.maxTime.value.setValue(2);
+    component.maxTime.unit.setValue('HOUR');
+    component.submit();
+
+    expect(navigate.mock.calls[0][1].queryParams).toEqual({
+      q: null,
+      minTime: 10,
+      maxTime: 120,
+      page: null,
+    });
+  });
+
+  it('searches with only one time limit', async () => {
+    await setup({ maxTime: '45' }, page([]));
+
+    expect(searchService.search).toHaveBeenCalledWith(filters('', null, 45), 0, 12);
+    expect(component.minTime.value.value).toBeNull();
+    expect(component.maxTime.value.value).toBe(45);
+    expect(text()).toContain('Nema recepata u zadatom vremenu pripreme.');
+  });
+
+  it('shows full hours from the address in hours', async () => {
+    await setup({ minTime: '10', maxTime: '120' }, page([]));
+
+    expect(searchService.search).toHaveBeenCalledWith(filters('', 10, 120), 0, 12);
+    expect(component.minTime.unit.value).toBe('MIN');
+    expect(component.maxTime.value.value).toBe(2);
+    expect(component.maxTime.unit.value).toBe('HOUR');
+  });
+
+  it('keeps the unit that the user has chosen', async () => {
+    await setup({}, page([]));
+
+    component.maxTime.value.setValue(120);
+    params.next(convertToParamMap({ maxTime: '120' }));
+
+    expect(component.maxTime.value.value).toBe(120);
+    expect(component.maxTime.unit.value).toBe('MIN');
+  });
+
+  it('ignores time limits from the address that are not numbers', async () => {
+    await setup({ minTime: 'abc', maxTime: '-5' }, page([]));
+
+    expect(searchService.search).toHaveBeenCalledWith(filters(''), 0, 12);
+  });
+
+  it('does not search when the minimum is greater than the maximum', async () => {
+    await setup({}, page([]));
+
+    component.minTime.value.setValue(2);
+    component.minTime.unit.setValue('HOUR');
+    component.maxTime.value.setValue(30);
+    component.submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.timeError()).toBe('Minimalno vreme ne može biti veće od maksimalnog.');
+  });
+
+  it('does not search when the time is negative', async () => {
+    await setup({}, page([]));
+
+    component.minTime.value.setValue(-1);
+    component.submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.timeError()).not.toBe('');
   });
 });
