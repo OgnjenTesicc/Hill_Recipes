@@ -1,0 +1,91 @@
+<section class="proposals-page">
+  <h1>Predlog nove kategorije</h1>
+  <p class="subtitle">
+    Ako ne postoji odgovarajuća kategorija namirnica, predložite novu. Administrator će pregledati vaš predlog.
+  </p>
+
+  <article class="form-card">
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <fieldset [disabled]="sending()">
+        <div class="form-field">
+          <label for="proposal-element">Za šta vam je potrebna nova kategorija</label>
+          <input
+            id="proposal-element"
+            type="text"
+            formControlName="element"
+            placeholder="Na primer: kinoa"
+          />
+          @if (fieldError('element')) {
+            <p class="field-error" role="alert">{{ fieldError('element') }}</p>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="proposal-name">Predloženi naziv kategorije</label>
+          <input
+            id="proposal-name"
+            type="text"
+            formControlName="proposedName"
+            placeholder="Na primer: Žitarice"
+          />
+          @if (fieldError('proposedName')) {
+            <p class="field-error" role="alert">{{ fieldError('proposedName') }}</p>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="proposal-explanation">Objašnjenje (nije obavezno)</label>
+          <textarea id="proposal-explanation" rows="4" formControlName="explanation"></textarea>
+          @if (fieldError('explanation')) {
+            <p class="field-error" role="alert">{{ fieldError('explanation') }}</p>
+          }
+        </div>
+      </fieldset>
+
+      @if (sendError()) {
+        <p class="error-message" role="alert">{{ sendError() }}</p>
+      }
+
+      <button type="submit" class="submit-button" [disabled]="sending()">Pošalji predlog</button>
+    </form>
+  </article>
+
+  <h2>Moji predlozi</h2>
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje predloga...</p>
+  } @else if (loadError()) {
+    <p class="error-message" role="alert">{{ loadError() }}</p>
+  } @else if (proposals().length === 0) {
+    <p class="status-message">Još niste poslali nijedan predlog.</p>
+  } @else {
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Predloženi naziv</th>
+              <th>Element</th>
+              <th>Poslato</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (proposal of proposals(); track proposal.id) {
+              <tr>
+                <td class="proposal-name">{{ proposal.proposedName }}</td>
+                <td class="element">{{ proposal.element }}</td>
+                <td class="date">{{ proposal.createdAt | date: 'dd.MM.yyyy.' }}</td>
+                <td>
+                  <span class="chip" [class]="'chip-' + proposal.status.toLowerCase()">
+                    {{ statusLabels[proposal.status] }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

@@ -10,6 +10,9 @@
     <a routerLink="/map" routerLinkActive="active">Mapa</a>
     <a routerLink="/ingredients" routerLinkActive="active">Moje namirnice</a>
     <a routerLink="/shopping-lists" routerLinkActive="active">Liste za kupovinu</a>
+    @if (!auth.isAdmin()) {
+      <a routerLink="/category-proposals" routerLinkActive="active">Predlog kategorije</a>
+    }
     @if (auth.isAdmin()) {
       <a class="navbar-admin" routerLink="/admin" routerLinkActive="active">Admin</a>
     }

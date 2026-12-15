@@ -67,6 +67,12 @@ export const routes: Routes = [
       import('./features/reports/reports-module').then(m => m.ReportsModule)
   },
   {
+    path: 'category-proposals',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./features/category-proposals/category-proposals-module').then(m => m.CategoryProposalsModule)
+  },
+  {
     path: 'admin',
     canActivate: [adminGuard],
     loadChildren: () =>
