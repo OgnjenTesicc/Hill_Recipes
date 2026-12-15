@@ -59,6 +59,11 @@ export interface CreateRecipeRequest {
   servings: number;
   preparationTime: number;
   ingredients?: RecipeIngredientRequest[];
+  originCountry?: string;
+  originRegion?: string;
+  originCity?: string;
+  story?: string;
+  videoUrl?: string;
 }
 
 export interface RecipeResponse {
@@ -98,4 +103,11 @@ export interface RecipeDetailsResponse {
   createdAt: string;
   ingredients: RecipeIngredientResponse[];
   allergens: RecipeAllergen[];
+  originCountry: string | null;
+  originRegion: string | null;
+  originCity: string | null;
+  story: string | null;
+  additionalImageUrls: string[];
+  videoUrl: string | null;
+  uploadedVideoUrl: string | null;
 }

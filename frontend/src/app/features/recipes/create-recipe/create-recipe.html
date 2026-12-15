@@ -611,143 +611,685 @@
 
         </mat-step>
 
-        <!-- Step 4: Media and origin -->
+        <!-- Step 4: Media, origin and story -->
 
-        <mat-step>
+        <mat-step [stepControl]="mediaForm">
 
           <ng-template matStepLabel>
             Mediji i poreklo
           </ng-template>
 
-          <div class="step-content">
+          <form [formGroup]="mediaForm">
 
-            <h2>Mediji i poreklo</h2>
+            <div class="step-content">
 
-            <p class="placeholder-message">
-              Dodatne fotografije, video i poreklo recepta
-              biće dostupni naknadno.
-            </p>
+              <h2>Mediji, poreklo i priča</h2>
 
-            <div class="recipe-summary">
-
-              <h3>Pregled osnovnih podataka</h3>
-
-              <p>
-                <strong>Naziv:</strong>
-                {{ form.controls.name.value }}
+              <p class="media-hint">
+                Obogati recept dodatnim fotografijama,
+                videom i pričom o njegovom poreklu.
+                Sva polja u ovom koraku su opciona.
               </p>
 
-              <p>
-                <strong>Broj porcija:</strong>
-                {{ form.controls.servings.value }}
-              </p>
+              <!-- Additional images -->
 
-              <p>
-                <strong>Vreme pripreme:</strong>
-                {{ form.controls.preparationTime.value }} min
-              </p>
+              <div class="media-section">
 
-              @if (selectedIngredients().length > 0) {
+                <h3>
+                  Dodatne fotografije
+                  ({{ additionalImages().length }}/{{ maxAdditionalImages }})
+                </h3>
 
-                <h3>Namirnice</h3>
+                <div
+                  class="drop-zone"
+                  [class.dragging]="additionalImagesDragging()"
+                  (dragover)="onAdditionalImagesDragOver($event)"
+                  (dragleave)="onAdditionalImagesDragLeave($event)"
+                  (drop)="onAdditionalImagesDrop($event)"
+                >
 
-                <ul class="summary-ingredients">
+                  <p class="drop-title">
+                    Prevuci dodatne fotografije ovde
+                  </p>
 
-                  @for (
-                    item of selectedIngredients();
-                    track item.ingredient.id
-                  ) {
+                  <p class="drop-description">
+                    ili izaberi više fajlova sa računara
+                  </p>
 
-                    <li>
-
-                      <span
-                        [style.color]="
-                          item.ingredient.type === 'BRANDED'
-                            ? item.ingredient.textColor
-                            : null
-                        "
-                      >
-                        {{ item.ingredient.name }}
-                      </span>
-
-                      @if (item.quantity !== null) {
-                        – {{ item.quantity }}
-                        {{ item.ingredient.unit }}
-                      }
-
-                    </li>
-
-                  }
-
-                </ul>
-
-              }
-
-              @if (selectedAllergens().length > 0) {
-
-                <h3>Alergeni</h3>
-
-                <div class="allergen-chips">
-
-                  @for (
-                    allergen of selectedAllergens();
-                    track allergen.id
-                  ) {
-
-                    <span class="allergen-chip">
-                      {{ allergen.name }}
-                    </span>
-
-                  }
-
-                </div>
-
-              }
-
-              @if (imageUrl(); as image) {
-
-                <div class="image-preview">
-
-                  <img
-                    [src]="image"
-                    alt="Glavna fotografija recepta"
+                  <input
+                    #additionalImagesInput
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    multiple
+                    [disabled]="saving()"
+                    (change)="onAdditionalImagesSelected($event)"
+                    hidden
                   />
 
+                  <button
+                    mat-flat-button
+                    type="button"
+                    (click)="additionalImagesInput.click()"
+                    [disabled]="
+                      saving() ||
+                      additionalImages().length >= maxAdditionalImages
+                    "
+                  >
+                    Izaberi fotografije
+                  </button>
+
+                  <p class="file-hint">
+                    JPG ili PNG · do 5 MB po fotografiji
+                    · najviše 10 fotografija
+                  </p>
+
                 </div>
 
-              }
+                @if (additionalImagesError()) {
+
+                  <div class="media-error">
+
+                    <p class="field-error" role="alert">
+                      {{ additionalImagesError() }}
+                    </p>
+
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="dismissAdditionalImagesError()"
+                      [disabled]="saving()"
+                    >
+                      U redu
+                    </button>
+
+                  </div>
+
+                }
+
+                @if (additionalImages().length > 0) {
+
+                  <div class="additional-images-grid">
+
+                    @for (
+                      image of additionalImages();
+                      track image.previewUrl;
+                      let index = $index
+                    ) {
+
+                      <div class="additional-image-card">
+
+                        <img
+                          [src]="image.previewUrl"
+                          [alt]="
+                            'Dodatna fotografija ' + (index + 1)
+                          "
+                        />
+
+                        <div class="additional-image-info">
+
+                          <span
+                            class="media-file-name"
+                            [title]="image.file.name"
+                          >
+                            {{ image.file.name }}
+                          </span>
+
+                          <button
+                            mat-button
+                            type="button"
+                            (click)="removeAdditionalImage(index)"
+                            [disabled]="saving()"
+                            [attr.aria-label]="
+                              'Ukloni fotografiju ' + (index + 1)
+                            "
+                          >
+                            Ukloni
+                          </button>
+
+                        </div>
+
+                      </div>
+
+                    }
+
+                  </div>
+
+                }
+
+              </div>
+
+              <!-- Video -->
+
+              <div class="media-section">
+
+                <h3>Video recepta</h3>
+
+                <p class="media-hint">
+                  Izaberi da li želiš da otpremiš video
+                  ili dodaš link do postojećeg videa.
+                </p>
+
+                <div
+                  class="video-mode-options"
+                  role="group"
+                  aria-label="Način dodavanja videa"
+                >
+
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.active-mode]="videoMode() === 'none'"
+                    [attr.aria-pressed]="videoMode() === 'none'"
+                    [disabled]="saving()"
+                    (click)="setVideoMode('none')"
+                  >
+                    Bez videa
+                  </button>
+
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.active-mode]="videoMode() === 'file'"
+                    [attr.aria-pressed]="videoMode() === 'file'"
+                    [disabled]="saving()"
+                    (click)="setVideoMode('file')"
+                  >
+                    Otpremi video
+                  </button>
+
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.active-mode]="videoMode() === 'link'"
+                    [attr.aria-pressed]="videoMode() === 'link'"
+                    [disabled]="saving()"
+                    (click)="setVideoMode('link')"
+                  >
+                    Dodaj link
+                  </button>
+
+                </div>
+
+                @if (videoMode() === 'file') {
+
+                  <div
+                    class="drop-zone"
+                    [class.dragging]="videoDragging()"
+                    (dragover)="onVideoDragOver($event)"
+                    (dragleave)="onVideoDragLeave($event)"
+                    (drop)="onVideoDrop($event)"
+                  >
+
+                    <p class="drop-title">
+                      Prevuci video ovde
+                    </p>
+
+                    <p class="drop-description">
+                      ili izaberi fajl sa računara
+                    </p>
+
+                    <input
+                      #videoInput
+                      type="file"
+                      accept="video/mp4"
+                      [disabled]="saving()"
+                      (change)="onVideoSelected($event)"
+                      hidden
+                    />
+
+                    <button
+                      mat-flat-button
+                      type="button"
+                      (click)="videoInput.click()"
+                      [disabled]="saving()"
+                    >
+                      Izaberi video
+                    </button>
+
+                    <p class="file-hint">
+                      MP4 · maksimalno 50 MB
+                    </p>
+
+                  </div>
+
+                  @if (videoError()) {
+
+                    <div class="media-error">
+
+                      <p class="field-error" role="alert">
+                        {{ videoError() }}
+                      </p>
+
+                      <button
+                        mat-button
+                        type="button"
+                        (click)="removeVideo()"
+                        [disabled]="saving()"
+                      >
+                        Poništi izbor
+                      </button>
+
+                    </div>
+
+                  }
+
+                  @if (videoPreviewUrl(); as previewUrl) {
+
+                    <div class="video-preview">
+
+                      <video
+                        [src]="previewUrl"
+                        controls
+                        preload="metadata"
+                        aria-label="Pregled videa recepta"
+                      ></video>
+
+                      <div class="video-file-info">
+
+                        <span class="media-file-name">
+                          {{ selectedVideo()?.name }}
+                        </span>
+
+                        <button
+                          mat-button
+                          type="button"
+                          (click)="removeVideo()"
+                          [disabled]="saving()"
+                        >
+                          Ukloni video
+                        </button>
+
+                      </div>
+
+                    </div>
+
+                  }
+
+                } @else if (videoMode() === 'link') {
+
+                  <mat-form-field
+                    appearance="outline"
+                    class="full-width"
+                  >
+
+                    <mat-label>Link do videa</mat-label>
+
+                    <input
+                      matInput
+                      type="url"
+                      formControlName="videoUrl"
+                      placeholder="https://..."
+                      [readonly]="saving()"
+                      [attr.aria-invalid]="!isVideoUrlValid()"
+                    />
+
+                    <mat-hint>
+                      Unesi HTTP ili HTTPS adresu videa.
+                    </mat-hint>
+
+                    @if (
+                      mediaForm.controls.videoUrl.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Link može imati najviše 2048 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                  @if (!isVideoUrlValid()) {
+
+                    <p class="field-error" role="alert">
+                      Unesi ispravan link do videa.
+                    </p>
+
+                  }
+
+                }
+
+              </div>
+
+              <!-- Recipe origin -->
+
+              <div class="media-section">
+
+                <h3>Poreklo recepta</h3>
+
+                <p class="media-hint">
+                  Navedi mesto iz kojeg recept potiče.
+                  Možeš popuniti jedno ili više polja.
+                </p>
+
+                <div class="origin-fields">
+
+                  <mat-form-field appearance="outline">
+
+                    <mat-label>Država</mat-label>
+
+                    <input
+                      matInput
+                      formControlName="originCountry"
+                      placeholder="Npr. Srbija"
+                      [readonly]="saving()"
+                    />
+
+                    @if (
+                      mediaForm.controls.originCountry.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Država može imati najviše 255 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+
+                    <mat-label>Region</mat-label>
+
+                    <input
+                      matInput
+                      formControlName="originRegion"
+                      placeholder="Npr. Vojvodina"
+                      [readonly]="saving()"
+                    />
+
+                    @if (
+                      mediaForm.controls.originRegion.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Region može imati najviše 255 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+
+                    <mat-label>Grad</mat-label>
+
+                    <input
+                      matInput
+                      formControlName="originCity"
+                      placeholder="Npr. Subotica"
+                      [readonly]="saving()"
+                    />
+
+                    @if (
+                      mediaForm.controls.originCity.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Grad može imati najviše 255 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                </div>
+
+              </div>
+
+              <!-- Recipe story -->
+
+              <div class="media-section">
+
+                <h3>Priča o receptu</h3>
+
+                <p class="media-hint">
+                  Podeli istoriju recepta, porodičnu tradiciju
+                  ili razlog zbog kojeg ti je ovaj recept poseban.
+                </p>
+
+                <mat-form-field
+                  appearance="outline"
+                  class="full-width"
+                >
+
+                  <mat-label>Priča o receptu</mat-label>
+
+                  <textarea
+                    matInput
+                    formControlName="story"
+                    rows="6"
+                    placeholder="Napiši priču o svom receptu..."
+                    [readonly]="saving()"
+                  ></textarea>
+
+                  <mat-hint align="end">
+                    {{ mediaForm.controls.story.value.length }}/10000
+                  </mat-hint>
+
+                  @if (
+                    mediaForm.controls.story.hasError('maxlength')
+                  ) {
+
+                    <mat-error>
+                      Priča može imati najviše 10000 karaktera.
+                    </mat-error>
+
+                  }
+
+                </mat-form-field>
+
+              </div>
+
+              <!-- Recipe summary -->
+
+              <div class="recipe-summary">
+
+                <h3>Pregled osnovnih podataka</h3>
+
+                <p>
+                  <strong>Naziv:</strong>
+                  {{ form.controls.name.value }}
+                </p>
+
+                <p>
+                  <strong>Broj porcija:</strong>
+                  {{ form.controls.servings.value }}
+                </p>
+
+                <p>
+                  <strong>Vreme pripreme:</strong>
+                  {{ form.controls.preparationTime.value }} min
+                </p>
+
+                @if (selectedIngredients().length > 0) {
+
+                  <h3>Namirnice</h3>
+
+                  <ul class="summary-ingredients">
+
+                    @for (
+                      item of selectedIngredients();
+                      track item.ingredient.id
+                    ) {
+
+                      <li>
+
+                        <span
+                          [style.color]="
+                            item.ingredient.type === 'BRANDED'
+                              ? item.ingredient.textColor
+                              : null
+                          "
+                        >
+                          {{ item.ingredient.name }}
+                        </span>
+
+                        @if (item.quantity !== null) {
+                          – {{ item.quantity }}
+                          {{ item.ingredient.unit }}
+                        }
+
+                      </li>
+
+                    }
+
+                  </ul>
+
+                }
+
+                @if (selectedAllergens().length > 0) {
+
+                  <h3>Alergeni</h3>
+
+                  <div class="allergen-chips">
+
+                    @for (
+                      allergen of selectedAllergens();
+                      track allergen.id
+                    ) {
+
+                      <span class="allergen-chip">
+                        {{ allergen.name }}
+                      </span>
+
+                    }
+
+                  </div>
+
+                }
+
+                @if (imageUrl(); as image) {
+
+                  <div class="image-preview">
+
+                    <img
+                      [src]="image"
+                      alt="Glavna fotografija recepta"
+                    />
+
+                  </div>
+
+                }
+
+                @if (additionalImages().length > 0) {
+
+                  <p>
+                    <strong>Dodatne fotografije:</strong>
+                    {{ additionalImages().length }}
+                  </p>
+
+                }
+
+                @if (selectedVideo(); as video) {
+
+                  <p>
+                    <strong>Video:</strong>
+                    {{ video.name }}
+                  </p>
+
+                } @else if (
+                  videoMode() === 'link' &&
+                  mediaForm.controls.videoUrl.value.trim()
+                ) {
+
+                  <p>
+                    <strong>Video:</strong>
+                    Link do videa
+                  </p>
+
+                }
+
+                @if (
+                  mediaForm.controls.originCountry.value.trim() ||
+                  mediaForm.controls.originRegion.value.trim() ||
+                  mediaForm.controls.originCity.value.trim()
+                ) {
+
+                  <div class="origin-summary">
+
+                    <h3>Poreklo recepta</h3>
+
+                    @if (
+                      mediaForm.controls.originCountry.value.trim()
+                    ) {
+
+                      <p>
+                        <strong>Država:</strong>
+                        {{ mediaForm.controls.originCountry.value }}
+                      </p>
+
+                    }
+
+                    @if (
+                      mediaForm.controls.originRegion.value.trim()
+                    ) {
+
+                      <p>
+                        <strong>Region:</strong>
+                        {{ mediaForm.controls.originRegion.value }}
+                      </p>
+
+                    }
+
+                    @if (
+                      mediaForm.controls.originCity.value.trim()
+                    ) {
+
+                      <p>
+                        <strong>Grad:</strong>
+                        {{ mediaForm.controls.originCity.value }}
+                      </p>
+
+                    }
+
+                  </div>
+
+                }
+
+                @if (mediaForm.controls.story.value.trim()) {
+
+                  <p>
+                    <strong>Priča o receptu:</strong>
+                    Uneta
+                  </p>
+
+                }
+
+              </div>
+
+              <div class="form-actions">
+
+                <button
+                  mat-stroked-button
+                  matStepperPrevious
+                  type="button"
+                  [disabled]="saving()"
+                >
+                  Nazad
+                </button>
+
+                <button
+                  mat-flat-button
+                  type="button"
+                  (click)="saveRecipe()"
+                  [disabled]="
+                    saving() ||
+                    form.invalid ||
+                    !ingredientsValid() ||
+                    ingredientLoading() ||
+                    !!ingredientLoadError() ||
+                    !mediaValid()
+                  "
+                >
+                  {{ saving() ? 'Čuvanje...' : 'Sačuvaj recept' }}
+                </button>
+
+              </div>
 
             </div>
 
-            <div class="form-actions">
-
-              <button
-                mat-stroked-button
-                matStepperPrevious
-                type="button"
-                [disabled]="saving()"
-              >
-                Nazad
-              </button>
-
-              <button
-                mat-flat-button
-                type="button"
-                (click)="saveRecipe()"
-                [disabled]="
-                  saving() ||
-                  form.invalid ||
-                  !ingredientsValid() ||
-                  ingredientLoading() ||
-                  !!ingredientLoadError()
-                "
-              >
-                {{ saving() ? 'Čuvanje...' : 'Sačuvaj recept' }}
-              </button>
-
-            </div>
-
-          </div>
+          </form>
 
         </mat-step>
 

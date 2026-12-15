@@ -32,7 +32,14 @@ describe('RecipeDetails', () => {
     authorRegion: 'Vojvodina',
     createdAt: '2026-12-14T12:00:00',
     ingredients: [],
-    allergens: []
+    allergens: [],
+    originCountry: null,
+    originRegion: null,
+    originCity: null,
+    story: null,
+    additionalImageUrls: [],
+    videoUrl: null,
+    uploadedVideoUrl: null
   };
 
   const recipeWithIngredients: RecipeDetailsResponse = {
@@ -94,7 +101,9 @@ describe('RecipeDetails', () => {
 
   const recipeServiceMock = {
     getRecipeById: vi.fn(),
-    getRecipeImage: vi.fn()
+    getRecipeImage: vi.fn(),
+    getAdditionalImage: vi.fn(),
+    getRecipeVideo: vi.fn()
   };
 
   beforeEach(async () => {
@@ -469,4 +478,646 @@ describe('RecipeDetails', () => {
       fixture.nativeElement.querySelector('.recipe-allergens')
     ).toBeNull();
   });
+
+
+  // Recipe media, origin and story tests
+
+  const recipeWithMedia: RecipeDetailsResponse = {
+    ...mockRecipe,
+
+    originCountry: 'Italy',
+    originRegion: 'Campania',
+    originCity: 'Naples',
+
+    story: 'Traditional Neapolitan recipe.\nFamily tradition.',
+
+    additionalImageUrls: [
+      '/api/recipes/1/images/0',
+      '/api/recipes/1/images/1'
+    ],
+
+    uploadedVideoUrl: '/api/recipes/1/video'
+  };
+
+  function mockAdditionalImages(): void {
+
+    recipeServiceMock.getAdditionalImage.mockReturnValue(
+      of(new Blob(
+        ['additional image'],
+        { type: 'image/png' }
+      ))
+    );
+  }
+
+  function mockUploadedVideo(): void {
+
+    recipeServiceMock.getRecipeVideo.mockReturnValue(
+      of(new Blob(
+        ['video content'],
+        { type: 'video/mp4' }
+      ))
+    );
+  }
+
+  it('should display the complete recipe origin', () => {
+
+    loadRecipe({
+      ...mockRecipe,
+      originCountry: 'Italy',
+      originRegion: 'Campania',
+      originCity: 'Naples'
+    });
+
+    expect(component.hasOrigin()).toBe(true);
+
+    expect(component.origin())
+      .toBe('Naples, Campania, Italy');
+
+    const originSection =
+      fixture.nativeElement.querySelector('.recipe-origin');
+
+    expect(originSection).not.toBeNull();
+
+    expect(originSection.textContent).toContain('Italy');
+    expect(originSection.textContent).toContain('Campania');
+    expect(originSection.textContent).toContain('Naples');
+
+    expect(
+      originSection.querySelectorAll('.origin-item').length
+    ).toBe(3);
+  });
+
+  it('should display a partially defined recipe origin', () => {
+
+    loadRecipe({
+      ...mockRecipe,
+      originCity: 'Subotica'
+    });
+
+    expect(component.hasOrigin()).toBe(true);
+    expect(component.origin()).toBe('Subotica');
+
+    expect(
+      fixture.nativeElement.querySelectorAll('.origin-item').length
+    ).toBe(1);
+  });
+
+  it('should display recipe origin separately from author region', () => {
+
+    loadRecipe({
+      ...mockRecipe,
+      authorRegion: 'Vojvodina',
+      originCountry: 'Italy'
+    });
+
+    const authorRegion =
+      fixture.nativeElement.querySelector('.recipe-region');
+
+    const origin =
+      fixture.nativeElement.querySelector('.recipe-origin');
+
+    expect(authorRegion.textContent)
+      .toContain('Vojvodina');
+
+    expect(origin.textContent)
+      .toContain('Italy');
+
+    expect(origin.textContent)
+      .not.toContain('Vojvodina');
+  });
+
+  it('should hide the origin section when origin is missing', () => {
+
+    expect(component.hasOrigin()).toBe(false);
+    expect(component.origin()).toBe('');
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-origin')
+    ).toBeNull();
+  });
+
+  it('should display the recipe story', () => {
+
+    const story =
+      'Traditional recipe passed down through generations.';
+
+    loadRecipe({
+      ...mockRecipe,
+      story
+    });
+
+    const storyElement =
+      fixture.nativeElement.querySelector('.story-content');
+
+    expect(storyElement).not.toBeNull();
+
+    expect(storyElement.textContent.trim())
+      .toBe(story);
+  });
+
+  it('should preserve line breaks in the recipe story', () => {
+
+    const story =
+      'First paragraph.\n\nSecond paragraph.';
+
+    loadRecipe({
+      ...mockRecipe,
+      story
+    });
+
+    const storyElement =
+      fixture.nativeElement.querySelector('.story-content');
+
+    expect(storyElement.textContent.trim())
+      .toBe(story);
+  });
+
+  it('should hide the story section when the story is missing', () => {
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-story')
+    ).toBeNull();
+  });
+
+  it('should load and display all additional recipe images', () => {
+
+    mockAdditionalImages();
+
+    loadRecipe({
+      ...mockRecipe,
+
+      additionalImageUrls: [
+        '/api/recipes/1/images/0',
+        '/api/recipes/1/images/1'
+      ]
+    });
+
+    expect(recipeServiceMock.getAdditionalImage)
+      .toHaveBeenCalledTimes(2);
+
+    expect(recipeServiceMock.getAdditionalImage)
+      .toHaveBeenCalledWith(1, 0);
+
+    expect(recipeServiceMock.getAdditionalImage)
+      .toHaveBeenCalledWith(1, 1);
+
+    expect(component.additionalImages().length)
+      .toBe(2);
+
+    expect(
+      fixture.nativeElement.querySelectorAll(
+        '.gallery-item img'
+      ).length
+    ).toBe(2);
+  });
+
+  it('should preserve additional image order', () => {
+
+    const firstImage = new Subject<Blob>();
+    const secondImage = new Subject<Blob>();
+
+    recipeServiceMock.getAdditionalImage
+      .mockImplementation(
+        (_id: number, index: number) =>
+          index === 0
+            ? firstImage.asObservable()
+            : secondImage.asObservable()
+      );
+
+    loadRecipe({
+      ...mockRecipe,
+
+      additionalImageUrls: [
+        '/api/recipes/1/images/0',
+        '/api/recipes/1/images/1'
+      ]
+    });
+
+    secondImage.next(
+      new Blob(['second'], { type: 'image/png' })
+    );
+
+    secondImage.complete();
+
+    expect(component.additionalImages()[0].loading)
+      .toBe(true);
+
+    expect(component.additionalImages()[1].loading)
+      .toBe(false);
+
+    firstImage.next(
+      new Blob(['first'], { type: 'image/png' })
+    );
+
+    firstImage.complete();
+
+    fixture.detectChanges();
+
+    expect(
+      component.additionalImages().map(image => image.index)
+    ).toEqual([0, 1]);
+
+    const captions =
+      fixture.nativeElement.querySelectorAll(
+        '.gallery-item figcaption'
+      );
+
+    expect(captions[0].textContent.trim())
+      .toBe('Fotografija 1');
+
+    expect(captions[1].textContent.trim())
+      .toBe('Fotografija 2');
+  });
+
+  it('should display a loading message for pending additional images', () => {
+
+    const pendingImage = new Subject<Blob>();
+
+    recipeServiceMock.getAdditionalImage.mockReturnValue(
+      pendingImage.asObservable()
+    );
+
+    loadRecipe({
+      ...mockRecipe,
+      additionalImageUrls: [
+        '/api/recipes/1/images/0'
+      ]
+    });
+
+    expect(component.additionalImages()[0].loading)
+      .toBe(true);
+
+    expect(fixture.nativeElement.textContent)
+      .toContain('Učitavanje fotografije...');
+
+    pendingImage.next(
+      new Blob(['image'], { type: 'image/png' })
+    );
+
+    pendingImage.complete();
+
+    fixture.detectChanges();
+
+    expect(component.additionalImages()[0].loading)
+      .toBe(false);
+
+    expect(
+      fixture.nativeElement.querySelector('.gallery-item img')
+    ).not.toBeNull();
+  });
+
+  it('should display an error when an additional image is unavailable', () => {
+
+    recipeServiceMock.getAdditionalImage.mockReturnValue(
+      throwError(() => ({ status: 404 }))
+    );
+
+    loadRecipe({
+      ...mockRecipe,
+
+      additionalImageUrls: [
+        '/api/recipes/1/images/0'
+      ]
+    });
+
+    expect(component.additionalImages()[0].error)
+      .toBe(true);
+
+    expect(component.additionalImages()[0].loading)
+      .toBe(false);
+
+    expect(component.additionalImages()[0].url)
+      .toBeNull();
+
+    expect(component.error()).toBe('');
+
+    expect(fixture.nativeElement.textContent)
+      .toContain('Fotografija nije dostupna.');
+  });
+
+  it('should display other images when one additional image fails', () => {
+
+    recipeServiceMock.getAdditionalImage
+      .mockImplementation(
+        (_id: number, index: number) =>
+
+          index === 0
+            ? throwError(() => ({ status: 404 }))
+            : of(new Blob(
+                ['image'],
+                { type: 'image/png' }
+              ))
+      );
+
+    loadRecipe({
+      ...mockRecipe,
+
+      additionalImageUrls: [
+        '/api/recipes/1/images/0',
+        '/api/recipes/1/images/1'
+      ]
+    });
+
+    expect(component.additionalImages()[0].error)
+      .toBe(true);
+
+    expect(component.additionalImages()[1].error)
+      .toBe(false);
+
+    expect(
+      fixture.nativeElement.querySelectorAll(
+        '.gallery-item img'
+      ).length
+    ).toBe(1);
+
+    expect(component.recipe()).not.toBeNull();
+    expect(component.error()).toBe('');
+  });
+
+  it('should hide the gallery when no additional images exist', () => {
+
+    expect(component.additionalImages().length)
+      .toBe(0);
+
+    expect(recipeServiceMock.getAdditionalImage)
+      .not.toHaveBeenCalled();
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-gallery')
+    ).toBeNull();
+  });
+
+  it('should load and display an uploaded recipe video', () => {
+
+    mockUploadedVideo();
+
+    loadRecipe({
+      ...mockRecipe,
+      uploadedVideoUrl: '/api/recipes/1/video'
+    });
+
+    expect(recipeServiceMock.getRecipeVideo)
+      .toHaveBeenCalledWith(1);
+
+    expect(component.videoLoading()).toBe(false);
+    expect(component.videoError()).toBe('');
+    expect(component.videoUrl()).toBe('blob:test-image');
+
+    const video =
+      fixture.nativeElement.querySelector(
+        '.recipe-video-player video'
+      );
+
+    expect(video).not.toBeNull();
+
+    expect(video.hasAttribute('controls'))
+      .toBe(true);
+  });
+
+  it('should display a loading message while waiting for a video', () => {
+
+    const pendingVideo = new Subject<Blob>();
+
+    recipeServiceMock.getRecipeVideo.mockReturnValue(
+      pendingVideo.asObservable()
+    );
+
+    loadRecipe({
+      ...mockRecipe,
+      uploadedVideoUrl: '/api/recipes/1/video'
+    });
+
+    expect(component.videoLoading()).toBe(true);
+
+    expect(fixture.nativeElement.textContent)
+      .toContain('Učitavanje videa...');
+
+    pendingVideo.next(
+      new Blob(['video'], { type: 'video/mp4' })
+    );
+
+    pendingVideo.complete();
+
+    fixture.detectChanges();
+
+    expect(component.videoLoading()).toBe(false);
+
+    expect(
+      fixture.nativeElement.querySelector(
+        '.recipe-video-player video'
+      )
+    ).not.toBeNull();
+  });
+
+  it('should display an error when video loading fails', () => {
+
+    recipeServiceMock.getRecipeVideo.mockReturnValue(
+      throwError(() => ({ status: 404 }))
+    );
+
+    loadRecipe({
+      ...mockRecipe,
+      uploadedVideoUrl: '/api/recipes/1/video'
+    });
+
+    expect(component.videoLoading()).toBe(false);
+    expect(component.videoUrl()).toBeNull();
+
+    expect(component.videoError())
+      .toBe('Došlo je do greške pri učitavanju videa.');
+
+    expect(fixture.nativeElement.textContent)
+      .toContain(
+        'Došlo je do greške pri učitavanju videa.'
+      );
+
+    expect(component.error()).toBe('');
+  });
+
+  it('should handle video playback errors', () => {
+
+    mockUploadedVideo();
+
+    loadRecipe({
+      ...mockRecipe,
+      uploadedVideoUrl: '/api/recipes/1/video'
+    });
+
+    const video =
+      fixture.nativeElement.querySelector(
+        '.recipe-video-player video'
+      ) as HTMLVideoElement;
+
+    video.dispatchEvent(new Event('error'));
+
+    fixture.detectChanges();
+
+    expect(component.videoUrl()).toBeNull();
+
+    expect(component.videoError())
+      .toBe('Video nije moguće reprodukovati.');
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledWith('blob:test-image');
+  });
+
+  it('should display an external video link', () => {
+
+    loadRecipe({
+      ...mockRecipe,
+      videoUrl: 'https://example.com/video.mp4'
+    });
+
+    const link =
+      fixture.nativeElement.querySelector(
+        '.external-video-link'
+      );
+
+    expect(link).not.toBeNull();
+
+    expect(link.getAttribute('href'))
+      .toBe('https://example.com/video.mp4');
+
+    expect(link.getAttribute('target'))
+      .toBe('_blank');
+
+    expect(link.getAttribute('rel'))
+      .toBe('noopener noreferrer');
+
+    expect(recipeServiceMock.getRecipeVideo)
+      .not.toHaveBeenCalled();
+  });
+
+  it('should hide the video section when no video exists', () => {
+
+    expect(component.videoUrl()).toBeNull();
+    expect(component.videoLoading()).toBe(false);
+
+    expect(recipeServiceMock.getRecipeVideo)
+      .not.toHaveBeenCalled();
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-video')
+    ).toBeNull();
+  });
+
+  it('should display all populated optional recipe sections', () => {
+
+    mockAdditionalImages();
+    mockUploadedVideo();
+
+    loadRecipe(recipeWithMedia);
+
+    const selectors = [
+      '.recipe-origin',
+      '.recipe-gallery',
+      '.recipe-video',
+      '.recipe-story'
+    ];
+
+    for (const selector of selectors) {
+
+      expect(
+        fixture.nativeElement.querySelector(selector)
+      ).not.toBeNull();
+    }
+  });
+
+  it('should clear all optional media when changing recipes', () => {
+
+    mockAdditionalImages();
+    mockUploadedVideo();
+
+    loadRecipe(recipeWithMedia);
+
+    vi.mocked(URL.revokeObjectURL).mockClear();
+
+    loadRecipe({
+      ...mockRecipe,
+      id: 2,
+      name: 'Pica'
+    });
+
+    expect(component.additionalImages()).toEqual([]);
+    expect(component.videoUrl()).toBeNull();
+    expect(component.videoError()).toBe('');
+    expect(component.videoLoading()).toBe(false);
+
+    expect(component.hasOrigin()).toBe(false);
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledTimes(4);
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-gallery')
+    ).toBeNull();
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-video')
+    ).toBeNull();
+
+    expect(
+      fixture.nativeElement.querySelector('.recipe-story')
+    ).toBeNull();
+  });
+
+  it('should ignore pending media from the previous recipe', () => {
+
+    const pendingImage = new Subject<Blob>();
+    const pendingVideo = new Subject<Blob>();
+
+    recipeServiceMock.getAdditionalImage.mockReturnValue(
+      pendingImage.asObservable()
+    );
+
+    recipeServiceMock.getRecipeVideo.mockReturnValue(
+      pendingVideo.asObservable()
+    );
+
+    loadRecipe({
+      ...mockRecipe,
+      additionalImageUrls: [
+        '/api/recipes/1/images/0'
+      ],
+      uploadedVideoUrl: '/api/recipes/1/video'
+    });
+
+    loadRecipe({
+      ...mockRecipe,
+      id: 2,
+      name: 'Pica'
+    });
+
+    pendingImage.next(
+      new Blob(['old image'], { type: 'image/png' })
+    );
+
+    pendingVideo.next(
+      new Blob(['old video'], { type: 'video/mp4' })
+    );
+
+    pendingImage.complete();
+    pendingVideo.complete();
+
+    expect(component.recipe()?.id).toBe(2);
+
+    expect(component.additionalImages()).toEqual([]);
+    expect(component.videoUrl()).toBeNull();
+  });
+
+  it('should release all media URLs when destroyed', () => {
+
+    mockAdditionalImages();
+    mockUploadedVideo();
+
+    loadRecipe(recipeWithMedia);
+
+    vi.mocked(URL.revokeObjectURL).mockClear();
+
+    fixture.destroy();
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledTimes(4);
+  });
+
 });

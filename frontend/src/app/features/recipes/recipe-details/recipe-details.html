@@ -70,6 +70,61 @@
 
       </section>
 
+      <!-- Recipe origin -->
+
+      @if (hasOrigin()) {
+
+        <section class="recipe-origin">
+
+          <h2>Poreklo recepta</h2>
+
+          <p class="origin-location">
+            {{ origin() }}
+          </p>
+
+          <div class="origin-details">
+
+            @if (r.originCountry) {
+
+              <div class="origin-item">
+
+                <span>Država</span>
+                <strong>{{ r.originCountry }}</strong>
+
+              </div>
+
+            }
+
+            @if (r.originRegion) {
+
+              <div class="origin-item">
+
+                <span>Region</span>
+                <strong>{{ r.originRegion }}</strong>
+
+              </div>
+
+            }
+
+            @if (r.originCity) {
+
+              <div class="origin-item">
+
+                <span>Grad</span>
+                <strong>{{ r.originCity }}</strong>
+
+              </div>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+      <!-- Recipe ingredients -->
+
       @if (r.ingredients.length > 0) {
 
         <section class="recipe-ingredients">
@@ -115,6 +170,8 @@
 
       }
 
+      <!-- Recipe allergens -->
+
       @if (r.allergens.length > 0) {
 
         <section class="recipe-allergens">
@@ -139,6 +196,171 @@
             }
 
           </div>
+
+        </section>
+
+      }
+
+      <!-- Additional recipe images -->
+
+      @if (additionalImages().length > 0) {
+
+        <section class="recipe-gallery">
+
+          <h2>Dodatne fotografije</h2>
+
+          <div class="recipe-gallery-grid">
+
+            @for (
+              image of additionalImages();
+              track image.index
+            ) {
+
+              <figure class="gallery-item">
+
+                @if (image.loading) {
+
+                  <div class="gallery-placeholder">
+
+                    <p role="status">
+                      Učitavanje fotografije...
+                    </p>
+
+                  </div>
+
+                } @else if (image.error) {
+
+                  <div class="gallery-placeholder">
+
+                    <p class="media-error" role="alert">
+                      Fotografija nije dostupna.
+                    </p>
+
+                  </div>
+
+                } @else if (image.url; as url) {
+
+                  <a
+                    [href]="url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="
+                      'Otvori dodatnu fotografiju ' +
+                      (image.index + 1)
+                    "
+                  >
+
+                    <img
+                      [src]="url"
+                      [alt]="
+                        r.name + ' – dodatna fotografija ' +
+                        (image.index + 1)
+                      "
+                    />
+
+                  </a>
+
+                }
+
+                <figcaption>
+                  Fotografija {{ image.index + 1 }}
+                </figcaption>
+
+              </figure>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+      <!-- Recipe video -->
+
+      @if (r.uploadedVideoUrl || r.videoUrl) {
+
+        <section class="recipe-video">
+
+          <h2>Video recepta</h2>
+
+          @if (r.uploadedVideoUrl) {
+
+            @if (videoLoading()) {
+
+              <div class="video-placeholder">
+
+                <p role="status">
+                  Učitavanje videa...
+                </p>
+
+              </div>
+
+            } @else if (videoError()) {
+
+              <p class="media-error" role="alert">
+                {{ videoError() }}
+              </p>
+
+            } @else if (videoUrl(); as url) {
+
+              <div class="recipe-video-player">
+
+                <video
+                  [src]="url"
+                  controls
+                  preload="metadata"
+                  (error)="onVideoPlaybackError()"
+                  [attr.aria-label]="'Video recepta ' + r.name"
+                >
+                  Tvoj pregledač ne podržava reprodukciju videa.
+                </video>
+
+              </div>
+
+            }
+
+          } @else if (r.videoUrl) {
+
+            <div class="external-video">
+
+              <p>
+                Autor je dodao link do videa ovog recepta.
+              </p>
+
+              <a
+                class="external-video-link"
+                [href]="r.videoUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Pogledaj video
+              </a>
+
+              <p class="external-video-hint">
+                Video se otvara na eksternoj stranici
+                u novoj kartici.
+              </p>
+
+            </div>
+
+          }
+
+        </section>
+
+      }
+
+      <!-- Recipe story -->
+
+      @if (r.story) {
+
+        <section class="recipe-story">
+
+          <h2>Priča o receptu</h2>
+
+          <p class="story-content">
+            {{ r.story }}
+          </p>
 
         </section>
 

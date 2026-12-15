@@ -66,7 +66,9 @@ export class RecipeService {
 
   createRecipe(
     request: CreateRecipeRequest,
-    image: File
+    image: File,
+    additionalImages: File[] = [],
+    video: File | null = null
   ): Observable<RecipeResponse> {
 
     const formData = new FormData();
@@ -95,10 +97,55 @@ export class RecipeService {
       }
     });
 
+    this.appendOptionalField(
+      formData, 'originCountry', request.originCountry
+    );
+
+    this.appendOptionalField(
+      formData, 'originRegion', request.originRegion
+    );
+
+    this.appendOptionalField(
+      formData, 'originCity', request.originCity
+    );
+
+    this.appendOptionalField(
+      formData, 'story', request.story
+    );
+
+    this.appendOptionalField(
+      formData, 'videoUrl', request.videoUrl
+    );
+
+    additionalImages.forEach(additionalImage => {
+
+      formData.append(
+        'additionalImages',
+        additionalImage
+      );
+    });
+
+    if (video !== null) {
+
+      formData.append('video', video);
+    }
+
     return this.http.post<RecipeResponse>(
       `${API_URL}/recipes`,
       formData
     );
+  }
+
+  private appendOptionalField(
+    formData: FormData,
+    name: string,
+    value?: string
+  ): void {
+
+    if (value && value.trim()) {
+
+      formData.append(name, value.trim());
+    }
   }
 
   getRecipesByAuthor(
@@ -126,6 +173,25 @@ export class RecipeService {
 
     return this.http.get(
       `${API_URL}/recipes/${id}/image`,
+      { responseType: 'blob' }
+    );
+  }
+
+  getAdditionalImage(
+    id: number,
+    index: number
+  ): Observable<Blob> {
+
+    return this.http.get(
+      `${API_URL}/recipes/${id}/images/${index}`,
+      { responseType: 'blob' }
+    );
+  }
+
+  getRecipeVideo(id: number): Observable<Blob> {
+
+    return this.http.get(
+      `${API_URL}/recipes/${id}/video`,
       { responseType: 'blob' }
     );
   }
