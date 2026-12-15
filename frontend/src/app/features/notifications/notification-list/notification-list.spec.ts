@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, Subject, throwError } from 'rxjs';
 
 import { NotificationList } from './notification-list';
@@ -9,7 +10,8 @@ import { AppNotification } from '../../../shared/models/notification';
 describe('NotificationList', () => {
   let fixture: ComponentFixture<NotificationList>;
 
-  const notificationService = { getNotifications: vi.fn() };
+  const notificationService = { getNotifications: vi.fn(), setRead: vi.fn() };
+  const snackBar = { open: vi.fn() };
   const received = new Subject<AppNotification>();
 
   const notification = (id: number, message: string, read: boolean): AppNotification => ({
@@ -22,6 +24,8 @@ describe('NotificationList', () => {
 
   const setup = async (result: AppNotification[] | Error) => {
     notificationService.getNotifications.mockReset();
+    notificationService.setRead.mockReset();
+    snackBar.open.mockReset();
     notificationService.getNotifications.mockReturnValue(
       result instanceof Error ? throwError(() => result) : of(result),
     );
@@ -31,6 +35,7 @@ describe('NotificationList', () => {
       providers: [
         { provide: NotificationService, useValue: notificationService },
         { provide: NotificationSocketService, useValue: { received } },
+        { provide: MatSnackBar, useValue: snackBar },
       ],
     }).compileComponents();
 
@@ -90,5 +95,53 @@ describe('NotificationList', () => {
 
     expect(items().length).toBe(2);
     expect(items()[0].textContent).toContain('Stigla odmah');
+  });
+
+  const buttons = () =>
+    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.toggle-button');
+
+  it('offers to mark an unread notification as read and a read one as unread', async () => {
+    await setup([notification(2, 'Nova', false), notification(1, 'Stara', true)]);
+
+    expect(buttons()[0].textContent).toContain('Označi kao pročitano');
+    expect(buttons()[1].textContent).toContain('Označi kao nepročitano');
+  });
+
+  it('marks an unread notification as read and shows the change at once', async () => {
+    await setup([notification(2, 'Nova', false)]);
+    notificationService.setRead.mockReturnValue(of(notification(2, 'Nova', true)));
+
+    buttons()[0].click();
+    await fixture.whenStable();
+
+    expect(notificationService.setRead).toHaveBeenCalledWith(2, true);
+    expect(items()[0].classList).not.toContain('unread');
+    expect(items()[0].textContent).toContain('Pročitano');
+    expect(buttons()[0].textContent).toContain('Označi kao nepročitano');
+  });
+
+  it('marks a read notification as unread again', async () => {
+    await setup([notification(1, 'Stara', true)]);
+    notificationService.setRead.mockReturnValue(of(notification(1, 'Stara', false)));
+
+    buttons()[0].click();
+    await fixture.whenStable();
+
+    expect(notificationService.setRead).toHaveBeenCalledWith(1, false);
+    expect(items()[0].classList).toContain('unread');
+  });
+
+  it('keeps the status and shows a message when the change fails', async () => {
+    await setup([notification(2, 'Nova', false)]);
+    notificationService.setRead.mockReturnValue(throwError(() => new Error('fail')));
+
+    buttons()[0].click();
+    await fixture.whenStable();
+
+    expect(items()[0].classList).toContain('unread');
+    expect(snackBar.open.mock.calls[0][0]).toBe(
+      'Status obaveštenja nije moguće promeniti. Pokušajte ponovo.',
+    );
+    expect(buttons()[0].disabled).toBe(false);
   });
 });

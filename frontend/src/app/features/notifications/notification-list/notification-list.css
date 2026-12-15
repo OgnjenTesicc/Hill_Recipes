@@ -109,8 +109,42 @@ h1 {
   font-weight: 800;
 }
 
-.state {
+.side {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.toggle-button {
+  height: 34px;
+  padding: 0 16px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-primary);
+  font: 800 13px 'Nunito', system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle-button:hover:not(:disabled) {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.toggle-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.toggle-button:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.state {
   color: var(--app-muted);
   font-size: 13px;
   font-weight: 700;
@@ -129,8 +163,9 @@ h1 {
     flex-wrap: wrap;
   }
 
-  .state {
+  .side {
     width: 100%;
     padding-left: 26px;
+    align-items: flex-start;
   }
 }

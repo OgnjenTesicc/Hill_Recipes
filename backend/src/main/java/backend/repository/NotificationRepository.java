@@ -1,6 +1,7 @@
 package backend.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -12,4 +13,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findByRecipientUsernameOrderByCreatedAtDescIdDesc(String username);
 
     long countByRecipientUsernameAndReadFalse(String username);
+
+    /** A notification of the given user. A notification of another user is not found. */
+    Optional<Notification> findByIdAndRecipientUsername(Long id, String username);
 }

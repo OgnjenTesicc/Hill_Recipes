@@ -69,4 +69,18 @@ public class NotificationService {
     public long countUnread(String username) {
         return notificationRepository.countByRecipientUsernameAndReadFalse(username);
     }
+
+    /**
+     * Marks a notification of the given user as read or unread. A notification
+     * of another user is treated as not found.
+     */
+    @Transactional
+    public NotificationMessage setRead(String username, Long id, boolean read) {
+        Notification notification = notificationRepository.findByIdAndRecipientUsername(id, username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Obaveštenje nije pronađeno"));
+
+        notification.setRead(read);
+        return NotificationMessage.from(notificationRepository.save(notification));
+    }
 }

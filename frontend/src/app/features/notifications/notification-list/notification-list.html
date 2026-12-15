@@ -20,7 +20,17 @@
             </div>
             <p class="message">{{ notification.message }}</p>
           </div>
-          <span class="state">{{ notification.read ? 'Pročitano' : 'Nepročitano' }}</span>
+          <div class="side">
+            <span class="state">{{ notification.read ? 'Pročitano' : 'Nepročitano' }}</span>
+            <button
+              type="button"
+              class="toggle-button"
+              [disabled]="updatingId() === notification.id"
+              (click)="toggleRead(notification)"
+            >
+              {{ notification.read ? 'Označi kao nepročitano' : 'Označi kao pročitano' }}
+            </button>
+          </div>
         </li>
       }
     </ul>
