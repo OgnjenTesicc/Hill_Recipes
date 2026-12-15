@@ -2,11 +2,14 @@
 package backend.service;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -41,24 +44,29 @@ import backend.repository.UserRepository;
 @Service
 public class RecipeService {
 
+    private static final int MAX_ADDITIONAL_IMAGES = 10;
+
     private final RecipeRepository recipeRepository;
     private final RecipeTypeRepository recipeTypeRepository;
     private final UserRepository userRepository;
     private final RecipeImageService recipeImageService;
     private final IngredientRepository ingredientRepository;
+    private final RecipeVideoService recipeVideoService;
 
     public RecipeService(
             RecipeRepository recipeRepository,
             RecipeTypeRepository recipeTypeRepository,
             UserRepository userRepository,
             RecipeImageService recipeImageService,
-            IngredientRepository ingredientRepository) {
+            IngredientRepository ingredientRepository,
+            RecipeVideoService recipeVideoService) {
 
         this.recipeRepository = recipeRepository;
         this.recipeTypeRepository = recipeTypeRepository;
         this.userRepository = userRepository;
         this.recipeImageService = recipeImageService;
         this.ingredientRepository = ingredientRepository;
+        this.recipeVideoService = recipeVideoService;
     }
 
     @Transactional
@@ -66,6 +74,22 @@ public class RecipeService {
             String username,
             CreateRecipeRequest request,
             MultipartFile image) {
+
+        return createRecipe(
+                username,
+                request,
+                image,
+                List.of(),
+                null);
+    }
+
+    @Transactional
+    public RecipeResponse createRecipe(
+            String username,
+            CreateRecipeRequest request,
+            MultipartFile image,
+            List<MultipartFile> additionalImages,
+            MultipartFile video) {
 
         User author = userRepository.findByUsername(username)
                 .filter(User::isActive)
@@ -97,9 +121,21 @@ public class RecipeService {
         recipe.setAuthorRegion(author.getRegion());
         recipe.setCreatedAt(LocalDateTime.now());
 
-        addRecipeIngredients(recipe, request.getIngredients());
+        addRecipeIngredients(
+                recipe, request.getIngredients());
 
-        String imagePath = recipeImageService.saveImage(image);
+        addRecipeInformation(recipe, request);
+
+        List<MultipartFile> images =
+                additionalImages == null
+                        ? List.of()
+                        : additionalImages;
+
+        validateMedia(
+                images, video, recipe.getVideoUrl());
+
+        List<String> savedImages = new ArrayList<>();
+        List<String> savedVideos = new ArrayList<>();
 
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
@@ -108,16 +144,147 @@ public class RecipeService {
                     public void afterCompletion(int status) {
 
                         if (status == STATUS_ROLLED_BACK) {
-                            recipeImageService.deleteImage(imagePath);
+
+                            savedImages.forEach(
+                                    recipeImageService::deleteImage);
+
+                            savedVideos.forEach(
+                                    recipeVideoService::deleteVideo);
                         }
                     }
                 });
 
+        String imagePath =
+                recipeImageService.saveImage(image);
+
+        savedImages.add(imagePath);
+
         recipe.setMainImagePath(imagePath);
+
+        for (MultipartFile additionalImage : images) {
+
+            String additionalImagePath =
+                    recipeImageService.saveImage(additionalImage);
+
+            savedImages.add(additionalImagePath);
+
+            recipe.addAdditionalImage(additionalImagePath);
+        }
+
+        if (video != null) {
+
+            String videoPath =
+                    recipeVideoService.saveVideo(video);
+
+            savedVideos.add(videoPath);
+
+            recipe.setVideoPath(videoPath);
+        }
 
         Recipe savedRecipe = recipeRepository.save(recipe);
 
         return toRecipeResponse(savedRecipe);
+    }
+
+    private void addRecipeInformation(
+            Recipe recipe,
+            CreateRecipeRequest request) {
+
+        recipe.setOriginCountry(
+                normalizeOptionalText(
+                        request.getOriginCountry()));
+
+        recipe.setOriginRegion(
+                normalizeOptionalText(
+                        request.getOriginRegion()));
+
+        recipe.setOriginCity(
+                normalizeOptionalText(
+                        request.getOriginCity()));
+
+        recipe.setStory(
+                normalizeOptionalText(
+                        request.getStory()));
+
+        recipe.setVideoUrl(
+                normalizeOptionalText(
+                        request.getVideoUrl()));
+    }
+
+    private String normalizeOptionalText(String value) {
+
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        return value.trim();
+    }
+
+    private void validateMedia(
+            List<MultipartFile> additionalImages,
+            MultipartFile video,
+            String videoUrl) {
+
+        if (additionalImages.size() > MAX_ADDITIONAL_IMAGES) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Možete dodati najviše 10 dodatnih fotografija.");
+        }
+
+        for (MultipartFile image : additionalImages) {
+
+            if (image == null || image.isEmpty()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Dodatna fotografija ne sme biti prazna.");
+            }
+        }
+
+        if (video != null && video.isEmpty()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Izabrani video je prazan.");
+        }
+
+        if (video != null && videoUrl != null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Izaberite video-fajl ili unesite link, ne oba.");
+        }
+
+        if (videoUrl != null) {
+            validateVideoUrl(videoUrl);
+        }
+    }
+
+    private void validateVideoUrl(String videoUrl) {
+
+        try {
+
+            URI uri = URI.create(videoUrl);
+
+            String scheme = uri.getScheme();
+
+            boolean validUrl =
+                    ("https".equalsIgnoreCase(scheme)
+                            || "http".equalsIgnoreCase(scheme))
+                    && uri.getHost() != null
+                    && uri.getUserInfo() == null;
+
+            if (!validUrl) {
+                throw new IllegalArgumentException();
+            }
+
+        } catch (IllegalArgumentException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Unesite ispravan link do videa.");
+        }
     }
 
     private void addRecipeIngredients(
@@ -161,17 +328,23 @@ public class RecipeService {
             if (quantity != null) {
 
                 if (quantity.signum() <= 0) {
+
                     throw new ResponseStatusException(
                             HttpStatus.BAD_REQUEST,
                             "Količina mora biti veća od nule.");
                 }
 
-                BigDecimal normalized = quantity.stripTrailingZeros();
+                BigDecimal normalized =
+                        quantity.stripTrailingZeros();
 
                 int integerDigits = Math.max(
-                        0, normalized.precision() - normalized.scale());
+                        0,
+                        normalized.precision()
+                                - normalized.scale());
 
-                if (normalized.scale() > 3 || integerDigits > 9) {
+                if (normalized.scale() > 3
+                        || integerDigits > 9) {
+
                     throw new ResponseStatusException(
                             HttpStatus.BAD_REQUEST,
                             "Količina može imati najviše 9 celih i 3 decimalne cifre.");
@@ -197,6 +370,7 @@ public class RecipeService {
                         "Izabrani tip recepta ne postoji."));
 
         if (recipeType.getKind() != expectedKind) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Izabrana vrsta tipa recepta nije ispravna.");
@@ -210,6 +384,7 @@ public class RecipeService {
             String username, int page, int size) {
 
         if (page < 0 || size < 1 || size > 50) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Neispravni parametri paginacije.");
@@ -231,7 +406,8 @@ public class RecipeService {
         );
 
         Page<RecipeResponse> recipes = recipeRepository
-                .findByAuthorIdAndRemovedFalse(author.getId(), pageable)
+                .findByAuthorIdAndRemovedFalse(
+                        author.getId(), pageable)
                 .map(this::toRecipeResponse);
 
         return new RecipePageResponse(
@@ -247,7 +423,8 @@ public class RecipeService {
     @Transactional(readOnly = true)
     public RecipeDetailsResponse getRecipeById(Long id) {
 
-        Recipe recipe = recipeRepository.findByIdAndRemovedFalse(id)
+        Recipe recipe = recipeRepository
+                .findByIdAndRemovedFalse(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Recept nije pronađen."));
@@ -301,8 +478,30 @@ public class RecipeService {
                                 .getAllergens().stream())
                 .map(AllergenResponse::from)
                 .distinct()
-                .sorted(Comparator.comparing(AllergenResponse::name))
+                .sorted(Comparator.comparing(
+                        AllergenResponse::name))
                 .toList();
+    }
+
+    private List<String> getAdditionalImageUrls(
+            Recipe recipe, String baseUrl) {
+
+        return IntStream.range(
+                        0, recipe.getAdditionalImages().size())
+                .mapToObj(index ->
+                        baseUrl + recipe.getId()
+                                + "/images/" + index)
+                .toList();
+    }
+
+    private String getUploadedVideoUrl(
+            Recipe recipe, String baseUrl) {
+
+        if (recipe.getVideoPath() == null) {
+            return null;
+        }
+
+        return baseUrl + recipe.getId() + "/video";
     }
 
     private RecipeDetailsResponse toRecipeDetailsResponse(
@@ -321,13 +520,21 @@ public class RecipeService {
                 recipe.getAuthorRegion(),
                 recipe.getCreatedAt(),
                 getIngredientResponses(recipe),
-                getRecipeAllergens(recipe)
+                getRecipeAllergens(recipe),
+                recipe.getOriginCountry(),
+                recipe.getOriginRegion(),
+                recipe.getOriginCity(),
+                recipe.getStory(),
+                getAdditionalImageUrls(recipe, baseUrl),
+                recipe.getVideoUrl(),
+                getUploadedVideoUrl(recipe, baseUrl)
         );
     }
 
     public Resource getRecipeImage(Long id) {
 
-        Recipe recipe = recipeRepository.findByIdAndRemovedFalse(id)
+        Recipe recipe = recipeRepository
+                .findByIdAndRemovedFalse(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Recept nije pronađen."));
@@ -351,12 +558,84 @@ public class RecipeService {
                 recipe.getMainImagePath());
     }
 
+    @Transactional(readOnly = true)
+    public Resource getAdditionalImage(
+            Long id, int index) {
+
+        Recipe recipe = recipeRepository
+                .findByIdAndRemovedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return loadAdditionalImage(recipe, index);
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getAdditionalImageForAdmin(
+            Long id, int index, String username) {
+
+        requireAdmin(username);
+
+        Recipe recipe = recipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return loadAdditionalImage(recipe, index);
+    }
+
+    private Resource loadAdditionalImage(
+            Recipe recipe, int index) {
+
+        if (index < 0
+                || index >= recipe.getAdditionalImages().size()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Dodatna fotografija nije pronađena.");
+        }
+
+        return recipeImageService.loadImage(
+                recipe.getAdditionalImages().get(index));
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getRecipeVideo(Long id) {
+
+        Recipe recipe = recipeRepository
+                .findByIdAndRemovedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return recipeVideoService.loadVideo(
+                recipe.getVideoPath());
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getRecipeVideoForAdmin(
+            Long id, String username) {
+
+        requireAdmin(username);
+
+        Recipe recipe = recipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return recipeVideoService.loadVideo(
+                recipe.getVideoPath());
+    }
+
     @Transactional
-    public void removeRecipeByAuthor(Long id, String username) {
+    public void removeRecipeByAuthor(
+            Long id, String username) {
 
         Recipe recipe = findRecipeForRemoval(id);
 
         if (!recipe.getAuthor().getUsername().equals(username)) {
+
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Možete ukloniti samo sopstveni recept.");
@@ -366,7 +645,8 @@ public class RecipeService {
     }
 
     @Transactional
-    public void removeRecipeByAdmin(Long id, String username) {
+    public void removeRecipeByAdmin(
+            Long id, String username) {
 
         requireAdmin(username);
 

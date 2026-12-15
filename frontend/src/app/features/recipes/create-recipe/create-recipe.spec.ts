@@ -431,8 +431,13 @@ describe('CreateRecipe', () => {
         dietTypeId: 3,
         servings: 4,
         preparationTime: 30,
-        ingredients: []
-      }, image);
+        ingredients: [],
+        originCountry: undefined,
+        originRegion: undefined,
+        originCity: undefined,
+        story: undefined,
+        videoUrl: undefined
+      }, image, [], null);
 
     expect(routerMock.navigate)
       .toHaveBeenCalledWith(['/profile']);
@@ -741,38 +746,43 @@ describe('CreateRecipe', () => {
 
   it('should submit selected ingredients with their quantities', () => {
 
-    const image = fillValidForm();
+  const image = fillValidForm();
 
-    component.addIngredient(availableIngredients[0]);
-    component.addIngredient(availableIngredients[3]);
+  component.addIngredient(availableIngredients[0]);
+  component.addIngredient(availableIngredients[3]);
 
-    setIngredientQuantity(1, '500');
+  setIngredientQuantity(1, '500');
 
-    component.saveRecipe();
+  component.saveRecipe();
 
-    expect(recipeServiceMock.createRecipe)
-      .toHaveBeenCalledWith({
-        name: 'Palacinke',
-        mealTypeId: 1,
-        dishTypeId: 2,
-        dietTypeId: 3,
-        servings: 4,
-        preparationTime: 30,
-        ingredients: [
-          {
-            ingredientId: 1,
-            quantity: 500
-          },
-          {
-            ingredientId: 4,
-            quantity: null
-          }
-        ]
-      }, image);
+  expect(recipeServiceMock.createRecipe)
+    .toHaveBeenCalledWith({
+      name: 'Palacinke',
+      mealTypeId: 1,
+      dishTypeId: 2,
+      dietTypeId: 3,
+      servings: 4,
+      preparationTime: 30,
+      ingredients: [
+        {
+          ingredientId: 1,
+          quantity: 500
+        },
+        {
+          ingredientId: 4,
+          quantity: null
+        }
+      ],
+      originCountry: undefined,
+      originRegion: undefined,
+      originCity: undefined,
+      story: undefined,
+      videoUrl: undefined
+    }, image, [], null);
 
-    expect(routerMock.navigate)
-      .toHaveBeenCalledWith(['/profile']);
-  });
+  expect(routerMock.navigate)
+    .toHaveBeenCalledWith(['/profile']);
+});
 
   it('should not submit a recipe with invalid ingredient quantities', () => {
 
@@ -819,4 +829,758 @@ describe('CreateRecipe', () => {
     expect(component.error())
       .toBe('Namirnice nisu uspešno učitane.');
   });
+
+
+  // Recipe media, origin and story tests
+
+  function createAdditionalImage(
+    name = 'additional.png'
+  ): File {
+
+    return new File(
+      ['image content'],
+      name,
+      { type: 'image/png' }
+    );
+  }
+
+  function createVideo(): File {
+
+    return new File(
+      ['video content'],
+      'recipe.mp4',
+      { type: 'video/mp4' }
+    );
+  }
+
+  function selectAdditionalImages(files: File[]): void {
+
+    component.onAdditionalImagesSelected({
+      target: {
+        files,
+        value: ''
+      }
+    } as unknown as Event);
+  }
+
+  function selectVideo(file: File): void {
+
+    component.onVideoSelected({
+      target: {
+        files: [file],
+        value: ''
+      }
+    } as unknown as Event);
+  }
+
+  it('should initially have valid optional media fields', () => {
+
+    expect(component.mediaForm.valid).toBe(true);
+    expect(component.mediaValid()).toBe(true);
+
+    expect(component.additionalImages()).toEqual([]);
+    expect(component.selectedVideo()).toBeNull();
+    expect(component.videoMode()).toBe('none');
+  });
+
+  it('should select and preview multiple additional images', () => {
+
+    const firstImage = createAdditionalImage('first.png');
+    const secondImage = createAdditionalImage('second.png');
+
+    selectAdditionalImages([firstImage, secondImage]);
+
+    expect(component.additionalImages().length).toBe(2);
+
+    expect(component.additionalImages()[0].file)
+      .toBe(firstImage);
+
+    expect(component.additionalImages()[1].file)
+      .toBe(secondImage);
+
+    expect(component.additionalImages()[0].previewUrl)
+      .toBe('blob:test-image');
+
+    expect(component.additionalImagesError()).toBe('');
+  });
+
+  it('should preserve previously selected additional images', () => {
+
+    const firstImage = createAdditionalImage('first.png');
+    const secondImage = createAdditionalImage('second.png');
+
+    selectAdditionalImages([firstImage]);
+    selectAdditionalImages([secondImage]);
+
+    expect(
+      component.additionalImages().map(image => image.file)
+    ).toEqual([firstImage, secondImage]);
+  });
+
+  it('should accept additional images using drag and drop', () => {
+
+    const image = createAdditionalImage();
+
+    const event = {
+      preventDefault: vi.fn(),
+      dataTransfer: {
+        files: [image]
+      }
+    } as unknown as DragEvent;
+
+    component.onAdditionalImagesDragOver(event);
+
+    expect(component.additionalImagesDragging())
+      .toBe(true);
+
+    component.onAdditionalImagesDrop(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+
+    expect(component.additionalImages()[0].file)
+      .toBe(image);
+
+    expect(component.additionalImagesDragging())
+      .toBe(false);
+  });
+
+  it('should remove an additional image and release its URL', () => {
+
+    const firstImage = createAdditionalImage('first.png');
+    const secondImage = createAdditionalImage('second.png');
+
+    selectAdditionalImages([firstImage, secondImage]);
+
+    component.removeAdditionalImage(0);
+
+    expect(component.additionalImages().length).toBe(1);
+
+    expect(component.additionalImages()[0].file)
+      .toBe(secondImage);
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledWith('blob:test-image');
+  });
+
+  it('should accept ten additional images', () => {
+
+    const images = Array.from(
+      { length: 10 },
+      (_, index) => createAdditionalImage(
+        `image-${index}.png`
+      )
+    );
+
+    selectAdditionalImages(images);
+
+    expect(component.additionalImages().length).toBe(10);
+    expect(component.additionalImagesError()).toBe('');
+  });
+
+  it('should reject more than ten additional images', () => {
+
+    const images = Array.from(
+      { length: 11 },
+      (_, index) => createAdditionalImage(
+        `image-${index}.png`
+      )
+    );
+
+    selectAdditionalImages(images);
+
+    expect(component.additionalImages().length).toBe(0);
+
+    expect(component.additionalImagesError())
+      .toBe('Možeš dodati najviše 10 dodatnih fotografija.');
+
+    expect(component.mediaValid()).toBe(false);
+  });
+
+  it('should preserve selected images when the limit is exceeded', () => {
+
+    const images = Array.from(
+      { length: 10 },
+      (_, index) => createAdditionalImage(
+        `image-${index}.png`
+      )
+    );
+
+    selectAdditionalImages(images);
+
+    selectAdditionalImages([
+      createAdditionalImage('extra.png')
+    ]);
+
+    expect(component.additionalImages().length).toBe(10);
+
+    expect(component.additionalImagesError())
+      .not.toBe('');
+  });
+
+  it('should reject an unsupported additional image type', () => {
+
+    const image = new File(
+      ['text content'],
+      'invalid.txt',
+      { type: 'text/plain' }
+    );
+
+    selectAdditionalImages([image]);
+
+    expect(component.additionalImages().length).toBe(0);
+
+    expect(component.additionalImagesError())
+      .toContain('JPG ili PNG format');
+  });
+
+  it('should reject an oversized additional image', () => {
+
+    const image = createAdditionalImage('large.png');
+
+    Object.defineProperty(image, 'size', {
+      value: 5 * 1024 * 1024 + 1
+    });
+
+    selectAdditionalImages([image]);
+
+    expect(component.additionalImages().length).toBe(0);
+
+    expect(component.additionalImagesError())
+      .toContain('5 MB');
+  });
+
+  it('should reject an empty additional image', () => {
+
+    const image = new File(
+      [],
+      'empty.png',
+      { type: 'image/png' }
+    );
+
+    selectAdditionalImages([image]);
+
+    expect(component.additionalImages().length).toBe(0);
+
+    expect(component.additionalImagesError())
+      .toContain('je prazna');
+  });
+
+  it('should reject the entire batch if one additional image is invalid', () => {
+
+    const validImage = createAdditionalImage();
+
+    const invalidImage = new File(
+      ['invalid content'],
+      'invalid.txt',
+      { type: 'text/plain' }
+    );
+
+    selectAdditionalImages([
+      validImage,
+      invalidImage
+    ]);
+
+    expect(component.additionalImages().length).toBe(0);
+    expect(component.additionalImagesError()).not.toBe('');
+  });
+
+  it('should dismiss an additional image validation error', () => {
+
+    const invalidImage = new File(
+      [],
+      'empty.png',
+      { type: 'image/png' }
+    );
+
+    selectAdditionalImages([invalidImage]);
+
+    expect(component.mediaValid()).toBe(false);
+
+    component.dismissAdditionalImagesError();
+
+    expect(component.additionalImagesError()).toBe('');
+    expect(component.mediaValid()).toBe(true);
+  });
+
+  it('should select and preview an MP4 video', () => {
+
+    const video = createVideo();
+
+    component.setVideoMode('file');
+
+    selectVideo(video);
+
+    expect(component.selectedVideo()).toBe(video);
+    expect(component.videoMode()).toBe('file');
+    expect(component.videoPreviewUrl()).toBe('blob:test-image');
+    expect(component.videoError()).toBe('');
+  });
+
+  it('should accept a video using drag and drop', () => {
+
+    const video = createVideo();
+
+    component.setVideoMode('file');
+
+    const event = {
+      preventDefault: vi.fn(),
+      dataTransfer: {
+        files: [video]
+      }
+    } as unknown as DragEvent;
+
+    component.onVideoDragOver(event);
+
+    expect(component.videoDragging()).toBe(true);
+
+    component.onVideoDrop(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(component.selectedVideo()).toBe(video);
+    expect(component.videoDragging()).toBe(false);
+  });
+
+  it('should reject multiple dropped videos', () => {
+
+    component.setVideoMode('file');
+
+    const event = {
+      preventDefault: vi.fn(),
+      dataTransfer: {
+        files: [
+          createVideo(),
+          createVideo()
+        ]
+      }
+    } as unknown as DragEvent;
+
+    component.onVideoDrop(event);
+
+    expect(component.selectedVideo()).toBeNull();
+
+    expect(component.videoError())
+      .toBe('Možeš dodati samo jedan video.');
+  });
+
+  it('should reject an unsupported video format', () => {
+
+    component.setVideoMode('file');
+
+    const video = new File(
+      ['video content'],
+      'recipe.avi',
+      { type: 'video/x-msvideo' }
+    );
+
+    selectVideo(video);
+
+    expect(component.selectedVideo()).toBeNull();
+
+    expect(component.videoError())
+      .toBe('Dozvoljen je samo MP4 video format.');
+  });
+
+  it('should reject a video larger than 50 MB', () => {
+
+    component.setVideoMode('file');
+
+    const video = createVideo();
+
+    Object.defineProperty(video, 'size', {
+      value: 50 * 1024 * 1024 + 1
+    });
+
+    selectVideo(video);
+
+    expect(component.selectedVideo()).toBeNull();
+
+    expect(component.videoError())
+      .toBe('Video ne sme biti veći od 50 MB.');
+  });
+
+  it('should reject an empty video', () => {
+
+    component.setVideoMode('file');
+
+    const video = new File(
+      [],
+      'empty.mp4',
+      { type: 'video/mp4' }
+    );
+
+    selectVideo(video);
+
+    expect(component.selectedVideo()).toBeNull();
+
+    expect(component.videoError())
+      .toBe('Izabrani video je prazan.');
+  });
+
+  it('should remove a selected video and release its URL', () => {
+
+    component.setVideoMode('file');
+
+    selectVideo(createVideo());
+
+    component.removeVideo();
+
+    expect(component.selectedVideo()).toBeNull();
+    expect(component.videoPreviewUrl()).toBeNull();
+    expect(component.videoError()).toBe('');
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledWith('blob:test-image');
+  });
+
+  it('should remove the uploaded video when switching to link mode', () => {
+
+    component.setVideoMode('file');
+
+    selectVideo(createVideo());
+
+    component.setVideoMode('link');
+
+    expect(component.videoMode()).toBe('link');
+    expect(component.selectedVideo()).toBeNull();
+    expect(component.videoPreviewUrl()).toBeNull();
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledWith('blob:test-image');
+  });
+
+  it('should clear the video link when switching to file mode', () => {
+
+    component.setVideoMode('link');
+
+    component.mediaForm.controls.videoUrl.setValue(
+      'https://example.com/video.mp4'
+    );
+
+    component.setVideoMode('file');
+
+    expect(component.videoMode()).toBe('file');
+
+    expect(component.mediaForm.controls.videoUrl.value)
+      .toBe('');
+  });
+
+  it('should clear the video link when selecting no video', () => {
+
+    component.setVideoMode('link');
+
+    component.mediaForm.controls.videoUrl.setValue(
+      'https://example.com/video.mp4'
+    );
+
+    component.setVideoMode('none');
+
+    expect(component.videoMode()).toBe('none');
+
+    expect(component.mediaForm.controls.videoUrl.value)
+      .toBe('');
+
+    expect(component.mediaValid()).toBe(true);
+  });
+
+  it('should accept HTTP and HTTPS video links', () => {
+
+    component.setVideoMode('link');
+
+    const links = [
+      'http://example.com/video.mp4',
+      'https://example.com/video.mp4',
+      '  https://example.com/video.mp4  '
+    ];
+
+    for (const link of links) {
+
+      component.mediaForm.controls.videoUrl.setValue(link);
+
+      expect(component.isVideoUrlValid()).toBe(true);
+    }
+  });
+
+  it('should reject invalid or unsupported video links', () => {
+
+    component.setVideoMode('link');
+
+    const links = [
+      'invalid-link',
+      'ftp://example.com/video.mp4',
+      'javascript:alert(1)',
+      'https://user:password@example.com/video',
+      'https://example.com/my video.mp4'
+    ];
+
+    for (const link of links) {
+
+      component.mediaForm.controls.videoUrl.setValue(link);
+
+      expect(component.isVideoUrlValid()).toBe(false);
+      expect(component.mediaValid()).toBe(false);
+    }
+  });
+
+  it('should allow an empty optional video link', () => {
+
+    component.setVideoMode('link');
+
+    component.mediaForm.controls.videoUrl.setValue('   ');
+
+    expect(component.isVideoUrlValid()).toBe(true);
+    expect(component.mediaValid()).toBe(true);
+  });
+
+  it('should accept a partially entered recipe origin', () => {
+
+    component.mediaForm.controls.originCity.setValue(
+      'Subotica'
+    );
+
+    expect(component.mediaForm.valid).toBe(true);
+    expect(component.mediaValid()).toBe(true);
+  });
+
+  it('should validate the maximum length of origin fields', () => {
+
+    const controls = [
+      component.mediaForm.controls.originCountry,
+      component.mediaForm.controls.originRegion,
+      component.mediaForm.controls.originCity
+    ];
+
+    for (const control of controls) {
+
+      control.setValue('a'.repeat(255));
+
+      expect(control.valid).toBe(true);
+
+      control.setValue('a'.repeat(256));
+
+      expect(control.hasError('maxlength')).toBe(true);
+
+      control.reset('');
+    }
+  });
+
+  it('should validate the maximum recipe story length', () => {
+
+    const control = component.mediaForm.controls.story;
+
+    control.setValue('a'.repeat(10000));
+
+    expect(control.valid).toBe(true);
+
+    control.setValue('a'.repeat(10001));
+
+    expect(control.hasError('maxlength')).toBe(true);
+    expect(component.mediaValid()).toBe(false);
+  });
+
+  it('should validate the maximum video link length', () => {
+
+    component.setVideoMode('link');
+
+    const control = component.mediaForm.controls.videoUrl;
+
+    control.setValue('a'.repeat(2049));
+
+    expect(control.hasError('maxlength')).toBe(true);
+    expect(component.mediaValid()).toBe(false);
+  });
+
+  it('should submit a recipe with additional images and video', () => {
+
+    const mainImage = fillValidForm();
+
+    const firstImage = createAdditionalImage('first.png');
+    const secondImage = createAdditionalImage('second.png');
+    const video = createVideo();
+
+    selectAdditionalImages([
+      firstImage,
+      secondImage
+    ]);
+
+    component.setVideoMode('file');
+
+    selectVideo(video);
+
+    component.mediaForm.patchValue({
+      originCountry: '  Italy  ',
+      originRegion: 'Campania',
+      originCity: 'Naples',
+      story: '  Traditional recipe.  '
+    });
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.createRecipe)
+      .toHaveBeenCalledWith({
+        name: 'Palacinke',
+        mealTypeId: 1,
+        dishTypeId: 2,
+        dietTypeId: 3,
+        servings: 4,
+        preparationTime: 30,
+        ingredients: [],
+        originCountry: 'Italy',
+        originRegion: 'Campania',
+        originCity: 'Naples',
+        story: 'Traditional recipe.',
+        videoUrl: undefined
+      },
+      mainImage,
+      [firstImage, secondImage],
+      video);
+
+    expect(routerMock.navigate)
+      .toHaveBeenCalledWith(['/profile']);
+  });
+
+  it('should submit a recipe with a video link instead of a file', () => {
+
+    const mainImage = fillValidForm();
+
+    component.setVideoMode('link');
+
+    component.mediaForm.controls.videoUrl.setValue(
+      '  https://example.com/video.mp4  '
+    );
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.createRecipe)
+      .toHaveBeenCalledWith({
+        name: 'Palacinke',
+        mealTypeId: 1,
+        dishTypeId: 2,
+        dietTypeId: 3,
+        servings: 4,
+        preparationTime: 30,
+        ingredients: [],
+        originCountry: undefined,
+        originRegion: undefined,
+        originCity: undefined,
+        story: undefined,
+        videoUrl: 'https://example.com/video.mp4'
+      },
+      mainImage,
+      [],
+      null);
+  });
+
+  it('should not submit a recipe with an invalid video link', () => {
+
+    fillValidForm();
+
+    component.setVideoMode('link');
+
+    component.mediaForm.controls.videoUrl.setValue(
+      'invalid-link'
+    );
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.createRecipe)
+      .not.toHaveBeenCalled();
+
+    expect(component.error())
+      .toBe(
+        'Proveri unete medije, poreklo i priču o receptu.'
+      );
+  });
+
+  it('should not submit a recipe with invalid optional text fields', () => {
+
+    fillValidForm();
+
+    component.mediaForm.controls.story.setValue(
+      'a'.repeat(10001)
+    );
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.createRecipe)
+      .not.toHaveBeenCalled();
+
+    expect(component.mediaForm.controls.story.touched)
+      .toBe(true);
+  });
+
+  it('should not submit while a media validation error exists', () => {
+
+    fillValidForm();
+
+    selectAdditionalImages([
+      new File([], 'empty.png', { type: 'image/png' })
+    ]);
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.createRecipe)
+      .not.toHaveBeenCalled();
+  });
+
+  it('should display a Serbian error message for HTTP 413', () => {
+
+    fillValidForm();
+
+    recipeServiceMock.createRecipe.mockReturnValue(
+      throwError(() => ({
+        status: 413,
+        error: 'Uploaded file or request exceeds the allowed size'
+      }))
+    );
+
+    component.saveRecipe();
+
+    expect(component.error()).toBe(
+      'Veličina fajla ili ukupna veličina zahteva prelazi dozvoljeno ograničenje.'
+    );
+
+    expect(component.saving()).toBe(false);
+
+    expect(routerMock.navigate)
+      .not.toHaveBeenCalled();
+  });
+
+  it('should prevent media changes while saving', () => {
+
+    component.saving.set(true);
+
+    selectAdditionalImages([
+      createAdditionalImage()
+    ]);
+
+    selectVideo(createVideo());
+
+    component.setVideoMode('link');
+
+    expect(component.additionalImages().length).toBe(0);
+    expect(component.selectedVideo()).toBeNull();
+    expect(component.videoMode()).toBe('none');
+  });
+
+  it('should release all media preview URLs when destroyed', () => {
+
+    fillValidForm();
+
+    selectAdditionalImages([
+      createAdditionalImage('first.png'),
+      createAdditionalImage('second.png')
+    ]);
+
+    component.setVideoMode('file');
+
+    selectVideo(createVideo());
+
+    vi.mocked(URL.revokeObjectURL).mockClear();
+
+    fixture.destroy();
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledTimes(4);
+  });
+
 });

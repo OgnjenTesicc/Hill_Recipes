@@ -467,6 +467,13 @@ describe('RecipeService', () => {
       mainImageUrl: '/api/recipes/1/image',
       authorRegion: 'Vojvodina',
       createdAt: '2026-12-14T12:00:00',
+      originCountry: null,
+      originRegion: null,
+      originCity: null,
+      story: null,
+      additionalImageUrls: [],
+      videoUrl: null,
+      uploadedVideoUrl: null,
       ingredients: [],
       allergens: []
     };
@@ -498,6 +505,13 @@ describe('RecipeService', () => {
       mainImageUrl: '/api/recipes/1/image',
       authorRegion: 'Vojvodina',
       createdAt: '2026-12-14T12:00:00',
+      originCountry: null,
+      originRegion: null,
+      originCity: null,
+      story: null,
+      additionalImageUrls: [],
+      videoUrl: null,
+      uploadedVideoUrl: null,
 
       ingredients: [
         {
@@ -575,4 +589,469 @@ describe('RecipeService', () => {
       statusText: 'Not Found'
     });
   });
+
+
+  // Recipe media, origin and story tests
+
+  it('should include additional images in multipart form data', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    const firstImage = new File(
+      ['first image'],
+      'first.png',
+      { type: 'image/png' }
+    );
+
+    const secondImage = new File(
+      ['second image'],
+      'second.jpg',
+      { type: 'image/jpeg' }
+    );
+
+    service.createRecipe(
+      recipeRequest,
+      image,
+      [firstImage, secondImage]
+    ).subscribe(response => {
+      expect(response).toEqual(recipeResponse);
+    });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    expect(request.request.method).toBe('POST');
+
+    const body = request.request.body as FormData;
+
+    expect(body.get('image')).toEqual(image);
+
+    expect(body.getAll('additionalImages'))
+      .toEqual([firstImage, secondImage]);
+
+    request.flush(recipeResponse);
+  });
+
+  it('should include an uploaded video in multipart form data', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    const video = new File(
+      ['video content'],
+      'recipe.mp4',
+      { type: 'video/mp4' }
+    );
+
+    service.createRecipe(
+      recipeRequest,
+      image,
+      [],
+      video
+    ).subscribe(response => {
+      expect(response).toEqual(recipeResponse);
+    });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    const body = request.request.body as FormData;
+
+    expect(body.get('video')).toEqual(video);
+    expect(body.has('videoUrl')).toBe(false);
+
+    request.flush(recipeResponse);
+  });
+
+  it('should include an external video link', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    const requestWithVideo: CreateRecipeRequest = {
+      ...recipeRequest,
+      videoUrl: 'https://example.com/video.mp4'
+    };
+
+    service.createRecipe(
+      requestWithVideo,
+      image
+    ).subscribe();
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    const body = request.request.body as FormData;
+
+    expect(body.get('videoUrl'))
+      .toBe('https://example.com/video.mp4');
+
+    expect(body.has('video')).toBe(false);
+
+    request.flush(recipeResponse);
+  });
+
+  it('should include recipe origin and story', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    const requestWithOrigin: CreateRecipeRequest = {
+      ...recipeRequest,
+      originCountry: 'Italy',
+      originRegion: 'Campania',
+      originCity: 'Naples',
+      story: 'Traditional Neapolitan recipe.'
+    };
+
+    service.createRecipe(
+      requestWithOrigin,
+      image
+    ).subscribe();
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    const body = request.request.body as FormData;
+
+    expect(body.get('originCountry')).toBe('Italy');
+    expect(body.get('originRegion')).toBe('Campania');
+    expect(body.get('originCity')).toBe('Naples');
+
+    expect(body.get('story'))
+      .toBe('Traditional Neapolitan recipe.');
+
+    request.flush(recipeResponse);
+  });
+
+  it('should omit optional media and text fields when missing', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    service.createRecipe(
+      recipeRequest,
+      image
+    ).subscribe();
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    const body = request.request.body as FormData;
+
+    expect(body.has('additionalImages')).toBe(false);
+    expect(body.has('video')).toBe(false);
+    expect(body.has('videoUrl')).toBe(false);
+    expect(body.has('originCountry')).toBe(false);
+    expect(body.has('originRegion')).toBe(false);
+    expect(body.has('originCity')).toBe(false);
+    expect(body.has('story')).toBe(false);
+
+    request.flush(recipeResponse);
+  });
+
+  it('should omit blank optional text fields', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    const requestWithBlankFields: CreateRecipeRequest = {
+      ...recipeRequest,
+      originCountry: '   ',
+      originRegion: '',
+      originCity: '   ',
+      story: '',
+      videoUrl: '   '
+    };
+
+    service.createRecipe(
+      requestWithBlankFields,
+      image
+    ).subscribe();
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    const body = request.request.body as FormData;
+
+    expect(body.has('originCountry')).toBe(false);
+    expect(body.has('originRegion')).toBe(false);
+    expect(body.has('originCity')).toBe(false);
+    expect(body.has('story')).toBe(false);
+    expect(body.has('videoUrl')).toBe(false);
+
+    request.flush(recipeResponse);
+  });
+
+  it('should trim optional text fields before sending them', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    const requestWithWhitespace: CreateRecipeRequest = {
+      ...recipeRequest,
+      originCountry: '  Italy  ',
+      originRegion: '  Campania  ',
+      originCity: '  Naples  ',
+      story: '  Traditional recipe.  ',
+      videoUrl: '  https://example.com/video.mp4  '
+    };
+
+    service.createRecipe(
+      requestWithWhitespace,
+      image
+    ).subscribe();
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    const body = request.request.body as FormData;
+
+    expect(body.get('originCountry')).toBe('Italy');
+    expect(body.get('originRegion')).toBe('Campania');
+    expect(body.get('originCity')).toBe('Naples');
+    expect(body.get('story')).toBe('Traditional recipe.');
+
+    expect(body.get('videoUrl'))
+      .toBe('https://example.com/video.mp4');
+
+    request.flush(recipeResponse);
+  });
+
+  it('should retrieve an additional recipe image as a blob', () => {
+
+    const image = new Blob(
+      ['additional image'],
+      { type: 'image/png' }
+    );
+
+    service.getAdditionalImage(1, 0)
+      .subscribe(response => {
+        expect(response).toEqual(image);
+      });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes/1/images/0`
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+
+    request.flush(image);
+  });
+
+  it('should request the specified additional image index', () => {
+
+    const image = new Blob(
+      ['third image'],
+      { type: 'image/jpeg' }
+    );
+
+    service.getAdditionalImage(5, 2)
+      .subscribe(response => {
+        expect(response).toEqual(image);
+      });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes/5/images/2`
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+
+    request.flush(image);
+  });
+
+  it('should return 404 when an additional image is missing', () => {
+
+    service.getAdditionalImage(1, 99).subscribe({
+      next: () => {
+        throw new Error('Expected an error');
+      },
+      error: error => {
+        expect(error.status).toBe(404);
+      }
+    });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes/1/images/99`
+    );
+
+    request.flush(
+      new Blob(
+        ['Fotografija nije pronađena.'],
+        { type: 'text/plain' }
+      ),
+      {
+        status: 404,
+        statusText: 'Not Found'
+      }
+    );
+  });
+
+  it('should retrieve an uploaded recipe video as a blob', () => {
+
+    const video = new Blob(
+      ['video content'],
+      { type: 'video/mp4' }
+    );
+
+    service.getRecipeVideo(1).subscribe(response => {
+
+      expect(response).toEqual(video);
+      expect(response.type).toBe('video/mp4');
+    });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes/1/video`
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+
+    request.flush(video);
+  });
+
+  it('should return 404 when a recipe video is missing', () => {
+
+    service.getRecipeVideo(1).subscribe({
+      next: () => {
+        throw new Error('Expected an error');
+      },
+      error: error => {
+        expect(error.status).toBe(404);
+      }
+    });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes/1/video`
+    );
+
+    request.flush(
+      new Blob(
+        ['Video nije pronađen.'],
+        { type: 'text/plain' }
+      ),
+      {
+        status: 404,
+        statusText: 'Not Found'
+      }
+    );
+  });
+
+  it('should retrieve recipe details with media, origin and story', () => {
+
+    const details: RecipeDetailsResponse = {
+      id: 1,
+      name: 'Pizza',
+      authorUsername: 'marko',
+      mealType: 'Lunch',
+      dishType: 'Pizza',
+      dietType: 'Vegetarian',
+      servings: 4,
+      preparationTime: 30,
+      mainImageUrl: '/api/recipes/1/image',
+      authorRegion: 'Vojvodina',
+      createdAt: '2026-12-15T12:00:00',
+      ingredients: [],
+      allergens: [],
+      originCountry: 'Italy',
+      originRegion: 'Campania',
+      originCity: 'Naples',
+      story: 'Traditional Neapolitan recipe.',
+      additionalImageUrls: [
+        '/api/recipes/1/images/0',
+        '/api/recipes/1/images/1'
+      ],
+      videoUrl: null,
+      uploadedVideoUrl: '/api/recipes/1/video'
+    };
+
+    service.getRecipeById(1).subscribe(response => {
+
+      expect(response).toEqual(details);
+
+      expect(response.originCountry).toBe('Italy');
+      expect(response.originRegion).toBe('Campania');
+      expect(response.originCity).toBe('Naples');
+
+      expect(response.story)
+        .toBe('Traditional Neapolitan recipe.');
+
+      expect(response.additionalImageUrls.length).toBe(2);
+
+      expect(response.uploadedVideoUrl)
+        .toBe('/api/recipes/1/video');
+
+      expect(response.videoUrl).toBeNull();
+    });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes/1`
+    );
+
+    expect(request.request.method).toBe('GET');
+
+    request.flush(details);
+  });
+
+  it('should return HTTP 413 when the upload is too large', () => {
+
+    const image = new File(
+      ['main image'],
+      'main.png',
+      { type: 'image/png' }
+    );
+
+    service.createRecipe(recipeRequest, image).subscribe({
+      next: () => {
+        throw new Error('Expected an error');
+      },
+      error: error => {
+        expect(error.status).toBe(413);
+      }
+    });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes`
+    );
+
+    request.flush(
+      'Uploaded file or request exceeds the allowed size',
+      {
+        status: 413,
+        statusText: 'Payload Too Large'
+      }
+    );
+  });
+
 });
