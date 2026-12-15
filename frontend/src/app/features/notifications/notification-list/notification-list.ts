@@ -1,5 +1,6 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { NotificationService } from '../../../core/services/notification';
 import { NotificationSocketService } from '../../../core/services/notification-socket';
@@ -17,11 +18,14 @@ import { AppNotification, NOTIFICATION_TYPE_LABELS } from '../../../shared/model
 export class NotificationList implements OnInit {
   private notificationService = inject(NotificationService);
   private socket = inject(NotificationSocketService);
+  private snackBar = inject(MatSnackBar);
   private destroyRef = inject(DestroyRef);
 
   readonly notifications = signal<AppNotification[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+  // Id of the notification whose status is being changed right now (disables its button).
+  readonly updatingId = signal<number | null>(null);
 
   readonly typeLabels = NOTIFICATION_TYPE_LABELS;
 
@@ -44,6 +48,32 @@ export class NotificationList implements OnInit {
         error: () => {
           this.error.set('Obaveštenja trenutno nije moguće učitati. Pokušajte ponovo.');
           this.loading.set(false);
+        },
+      });
+  }
+
+  // Marks the notification as read if it is unread and as unread if it is read.
+  toggleRead(notification: AppNotification): void {
+    if (this.updatingId() !== null) {
+      return;
+    }
+
+    this.updatingId.set(notification.id);
+    this.notificationService
+      .setRead(notification.id, !notification.read)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.notifications.update(list =>
+            list.map(item => (item.id === updated.id ? updated : item)),
+          );
+          this.updatingId.set(null);
+        },
+        error: () => {
+          this.updatingId.set(null);
+          this.snackBar.open('Status obaveštenja nije moguće promeniti. Pokušajte ponovo.', 'U redu', {
+            duration: 5000,
+          });
         },
       });
   }

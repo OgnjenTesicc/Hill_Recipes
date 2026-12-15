@@ -20,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.NotificationMessage;
@@ -107,6 +108,41 @@ public class NotificationServiceTest {
         when(notificationRepository.countByRecipientUsernameAndReadFalse("marko")).thenReturn(3L);
 
         assertEquals(3L, notificationService.countUnread("marko"));
+    }
+
+    @Test
+    public void setReadMarksNotificationOfThatUserAsRead() {
+        Notification stored = notification(4L, "Nova prijava", false);
+        when(notificationRepository.findByIdAndRecipientUsername(4L, "marko")).thenReturn(Optional.of(stored));
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(call -> call.getArgument(0));
+
+        NotificationMessage result = notificationService.setRead("marko", 4L, true);
+
+        assertTrue(result.read());
+        assertTrue(stored.isRead());
+    }
+
+    @Test
+    public void setReadMarksNotificationAsUnreadAgain() {
+        Notification stored = notification(4L, "Stara poruka", true);
+        when(notificationRepository.findByIdAndRecipientUsername(4L, "marko")).thenReturn(Optional.of(stored));
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(call -> call.getArgument(0));
+
+        NotificationMessage result = notificationService.setRead("marko", 4L, false);
+
+        assertFalse(result.read());
+        assertFalse(stored.isRead());
+    }
+
+    @Test
+    public void setReadRejectsNotificationOfAnotherUser() {
+        when(notificationRepository.findByIdAndRecipientUsername(4L, "ana")).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> notificationService.setRead("ana", 4L, true));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(notificationRepository, never()).save(any(Notification.class));
     }
 
     private static Notification notification(Long id, String message, boolean read) {

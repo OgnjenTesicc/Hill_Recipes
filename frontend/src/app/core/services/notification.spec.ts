@@ -91,4 +91,33 @@ describe('NotificationService', () => {
     httpMock.expectOne(`${API_URL}/notifications/unread-count`).flush({ count: 1 });
     expect(service.unreadCount()).toBe(1);
   });
+
+  it('marks a notification as read and loads the number again', () => {
+    login();
+
+    service.setRead(7, true).subscribe(notification => {
+      expect(notification.read).toBe(true);
+    });
+
+    const req = httpMock.expectOne(`${API_URL}/notifications/7/read`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ read: true });
+    req.flush({ id: 7, type: 'GENERAL', message: 'Zdravo', createdAt: '2026-12-14T10:00:00', read: true });
+
+    httpMock.expectOne(`${API_URL}/notifications/unread-count`).flush({ count: 0 });
+    expect(service.unreadCount()).toBe(0);
+  });
+
+  it('marks a notification as unread', () => {
+    login();
+
+    service.setRead(7, false).subscribe();
+
+    const req = httpMock.expectOne(`${API_URL}/notifications/7/read`);
+    expect(req.request.body).toEqual({ read: false });
+    req.flush({ id: 7, type: 'GENERAL', message: 'Zdravo', createdAt: '2026-12-14T10:00:00', read: false });
+
+    httpMock.expectOne(`${API_URL}/notifications/unread-count`).flush({ count: 1 });
+    expect(service.unreadCount()).toBe(1);
+  });
 });
