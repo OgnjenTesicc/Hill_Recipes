@@ -29,6 +29,7 @@ import backend.entity.IngredientType;
 import backend.repository.AllergenRepository;
 import backend.repository.IngredientCategoryRepository;
 import backend.repository.IngredientRepository;
+import backend.repository.RecipeRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class IngredientServiceTest {
@@ -41,6 +42,9 @@ public class IngredientServiceTest {
 
     @Mock
     private AllergenRepository allergenRepository;
+
+    @Mock
+    private RecipeRepository recipeRepository;
 
     @InjectMocks
     private IngredientService ingredientService;
@@ -132,5 +136,29 @@ public class IngredientServiceTest {
                 () -> ingredientService.delete(4L));
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+    }
+
+    @Test
+    public void deleteRejectsIngredientUsedInRecipe() {
+        Ingredient ingredient = new Ingredient();
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+        when(recipeRepository.existsByIngredients_Ingredient_Id(5L)).thenReturn(true);
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> ingredientService.delete(5L));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(ingredientRepository, never()).delete(any());
+    }
+
+    @Test
+    public void deleteRemovesIngredientThatIsNotUsedInRecipe() {
+        Ingredient ingredient = new Ingredient();
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+        when(recipeRepository.existsByIngredients_Ingredient_Id(5L)).thenReturn(false);
+
+        ingredientService.delete(5L);
+
+        verify(ingredientRepository).delete(ingredient);
     }
 }
