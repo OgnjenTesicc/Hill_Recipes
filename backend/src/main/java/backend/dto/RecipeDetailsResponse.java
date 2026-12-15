@@ -1,6 +1,7 @@
 package backend.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record RecipeDetailsResponse(
         Long id,
@@ -13,6 +14,8 @@ public record RecipeDetailsResponse(
         int preparationTime,
         String mainImageUrl,
         String authorRegion,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        List<RecipeIngredientResponse> ingredients,
+        List<AllergenResponse> allergens
 ) {
 }

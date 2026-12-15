@@ -1,3 +1,4 @@
+
 .recipe-details-page {
   max-width: 1000px;
   margin: 48px auto;
@@ -49,7 +50,9 @@
   object-fit: contain;
 }
 
-.recipe-information h2 {
+.recipe-information h2,
+.recipe-ingredients h2,
+.recipe-allergens h2 {
   margin: 0 0 24px;
   font-family: var(--app-font-display);
   font-size: 26px;
@@ -107,6 +110,88 @@
   color: var(--app-secondary);
 }
 
+/* Ingredients */
+
+.recipe-ingredients {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--app-border);
+}
+
+.ingredients-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--app-background);
+}
+
+.ingredient-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.ingredient-item:last-child {
+  border-bottom: none;
+}
+
+.ingredient-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.ingredient-quantity {
+  color: var(--app-secondary);
+  font-weight: 600;
+}
+
+/* Allergens */
+
+.recipe-allergens {
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--app-background);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+
+.recipe-allergens h2 {
+  margin-bottom: 12px;
+}
+
+.allergen-description {
+  margin: 0 0 16px;
+  color: var(--app-muted);
+}
+
+.allergen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.allergen-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border: 1px solid #e5b971;
+  border-radius: 20px;
+  background: #fff3dc;
+  color: #8a4b08;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .recipe-footer {
   margin-top: 32px;
   padding-top: 20px;
@@ -146,5 +231,19 @@
   .recipe-stats,
   .recipe-types {
     grid-template-columns: 1fr;
+  }
+
+  .recipe-information h2,
+  .recipe-ingredients h2,
+  .recipe-allergens h2 {
+    font-size: 22px;
+  }
+
+  .ingredient-item {
+    padding: 14px;
+  }
+
+  .recipe-allergens {
+    padding: 16px;
   }
 }

@@ -1,6 +1,9 @@
+
 package backend.entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.*;
 
@@ -48,6 +51,12 @@ public class Recipe {
 
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean removed = false;
+
+    @OneToMany(
+            mappedBy = "recipe",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    private List<RecipeIngredient> ingredients = new ArrayList<>();
 
     public Recipe() {
     }
@@ -146,5 +155,19 @@ public class Recipe {
 
     public void setRemoved(boolean removed) {
         this.removed = removed;
+    }
+
+    public List<RecipeIngredient> getIngredients() {
+        return ingredients;
+    }
+
+    public void addIngredient(RecipeIngredient ingredient) {
+        ingredients.add(ingredient);
+        ingredient.setRecipe(this);
+    }
+
+    public void removeIngredient(RecipeIngredient ingredient) {
+        ingredients.remove(ingredient);
+        ingredient.setRecipe(null);
     }
 }

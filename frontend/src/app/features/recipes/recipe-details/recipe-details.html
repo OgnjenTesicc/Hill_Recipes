@@ -1,3 +1,4 @@
+
 <main class="recipe-details-page">
 
   @if (loading()) {
@@ -68,6 +69,80 @@
         </div>
 
       </section>
+
+      @if (r.ingredients.length > 0) {
+
+        <section class="recipe-ingredients">
+
+          <h2>Namirnice</h2>
+
+          <ul class="ingredients-list">
+
+            @for (
+              ingredient of r.ingredients;
+              track ingredient.ingredientId
+            ) {
+
+              <li class="ingredient-item">
+
+                <span
+                  class="ingredient-name"
+                  [style.color]="
+                    ingredient.type === 'BRANDED'
+                      ? ingredient.textColor
+                      : null
+                  "
+                >
+                  {{ ingredient.name }}
+                </span>
+
+                @if (ingredient.quantity !== null) {
+
+                  <span class="ingredient-quantity">
+                    {{ ingredient.quantity | number:'1.0-3' }}
+                    {{ ingredient.unit }}
+                  </span>
+
+                }
+
+              </li>
+
+            }
+
+          </ul>
+
+        </section>
+
+      }
+
+      @if (r.allergens.length > 0) {
+
+        <section class="recipe-allergens">
+
+          <h2>Alergeni</h2>
+
+          <p class="allergen-description">
+            Recept sadrži sledeće alergene:
+          </p>
+
+          <div class="allergen-chips">
+
+            @for (allergen of r.allergens; track allergen.id) {
+
+              <span
+                class="allergen-chip"
+                [title]="allergen.description ?? allergen.name"
+              >
+                {{ allergen.name }}
+              </span>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
 
       <footer class="recipe-footer">
         Objavljeno: {{ r.createdAt | date:'dd.MM.yyyy.' }}
