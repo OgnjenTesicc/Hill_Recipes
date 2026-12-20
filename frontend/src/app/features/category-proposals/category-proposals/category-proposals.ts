@@ -3,10 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { catchError, EMPTY, filter, switchMap } from 'rxjs';
 
 import { CategoryProposalService } from '../../../core/services/category-proposal';
+import { NotificationSocketService } from '../../../core/services/notification-socket';
 import {
-  CATEGORY_PROPOSAL_STATUS_LABELS,
+  categoryProposalStatusLabel,
   CategoryProposal,
 } from '../../../shared/models/category-proposal';
 
@@ -47,6 +49,7 @@ type FieldName = keyof typeof ERROR_MESSAGES;
 export class CategoryProposals implements OnInit {
   private proposalService = inject(CategoryProposalService);
   private snackBar = inject(MatSnackBar);
+  private socket = inject(NotificationSocketService);
   private destroyRef = inject(DestroyRef);
 
   readonly proposals = signal<CategoryProposal[]>([]);
@@ -55,7 +58,7 @@ export class CategoryProposals implements OnInit {
   readonly sending = signal(false);
   readonly sendError = signal('');
 
-  readonly statusLabels = CATEGORY_PROPOSAL_STATUS_LABELS;
+  readonly statusLabel = categoryProposalStatusLabel;
   readonly explanationMaxLength = EXPLANATION_MAX_LENGTH;
 
   readonly form = new FormGroup({
@@ -87,6 +90,15 @@ export class CategoryProposals implements OnInit {
           this.loading.set(false);
         },
       });
+
+    // The administrator's decision arrives as a notification: the table is updated at once.
+    this.socket.received
+      .pipe(
+        filter(notification => notification.type === 'CATEGORY_PROPOSAL'),
+        switchMap(() => this.proposalService.getMyProposals().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(proposals => this.proposals.set(proposals));
   }
 
   // The message under a field, or an empty text while the field is valid or untouched.

@@ -166,6 +166,7 @@ tr:last-child td {
 
 .chip {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   height: 28px;
   padding: 0 12px;
@@ -196,4 +197,9 @@ tr:last-child td {
   .form-card {
     padding: 20px;
   }
+}
+
+.decision-text span {
+  display: block;
+  overflow-wrap: anywhere;
 }

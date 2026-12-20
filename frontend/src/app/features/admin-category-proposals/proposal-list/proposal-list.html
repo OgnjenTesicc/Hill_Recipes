@@ -1,0 +1,164 @@
+<section class="proposal-list">
+  <a class="back-link" routerLink="/admin">← Administracija</a>
+  <h1>Predlozi kategorija</h1>
+
+  <nav class="list-switch" aria-label="Vrsta predloga">
+    <a
+      [routerLink]="[]"
+      [class.active]="!processed()"
+      [attr.aria-current]="processed() ? null : 'page'"
+      >Novi</a
+    >
+    <a
+      [routerLink]="[]"
+      [queryParams]="{ list: 'processed' }"
+      [class.active]="processed()"
+      [attr.aria-current]="processed() ? 'page' : null"
+      >Obrađeni</a
+    >
+  </nav>
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje predloga...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (proposals().length === 0) {
+    <p class="status-message">
+      {{ processed() ? 'Još nema obrađenih predloga.' : 'Nema novih predloga.' }}
+    </p>
+  } @else {
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Predloženi naziv</th>
+            <th>Element</th>
+            <th>Korisnik</th>
+            <th>Poslato</th>
+            <th>Status</th>
+            <th>{{ processed() ? 'Odluka' : '' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (proposal of proposals(); track proposal.id) {
+            <tr [class.selected]="selected()?.id === proposal.id">
+              <td class="proposal-name">{{ proposal.proposedName }}</td>
+              <td>{{ proposal.element }}</td>
+              <td>{{ proposal.proposerUsername }}</td>
+              <td class="date">{{ proposal.createdAt | date: 'dd.MM.yyyy.' }}</td>
+              <td>
+                <span
+                  class="chip"
+                  [class]="'chip-' + (proposal.suggestedCategoryName ? 'suggested' : proposal.status.toLowerCase())"
+                >
+                  {{ statusLabel(proposal) }}
+                </span>
+              </td>
+              @if (processed()) {
+                <td class="decision-text">
+                  @if (proposal.suggestedCategoryName) {
+                    <span>Predložena kategorija: {{ proposal.suggestedCategoryName }}.</span>
+                  }
+                  @if (proposal.decisionNote) {
+                    <span>{{ proposal.decisionNote }}</span>
+                  }
+                </td>
+              } @else {
+                <td class="action">
+                  <button type="button" class="open-button" (click)="open(proposal)">Odluči</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (selected(); as proposal) {
+    <article class="card">
+      <h2>Odluka o predlogu „{{ proposal.proposedName }}“</h2>
+      <dl>
+        <dt>Korisnik</dt>
+        <dd>{{ proposal.proposerUsername }}</dd>
+        <dt>Element</dt>
+        <dd>{{ proposal.element }}</dd>
+        @if (proposal.explanation) {
+          <dt>Objašnjenje</dt>
+          <dd class="long-text">{{ proposal.explanation }}</dd>
+        }
+      </dl>
+
+      <fieldset class="choices" [disabled]="saving()">
+        <legend>Šta želite da uradite</legend>
+        <label>
+          <input type="radio" name="decision" [checked]="decision() === 'accept'" (change)="choose('accept')" />
+          Prihvati predlog
+        </label>
+        <label>
+          <input type="radio" name="decision" [checked]="decision() === 'reject'" (change)="choose('reject')" />
+          Odbij predlog
+        </label>
+        <label>
+          <input type="radio" name="decision" [checked]="decision() === 'suggest'" (change)="choose('suggest')" />
+          Predloži postojeću kategoriju
+        </label>
+      </fieldset>
+
+      @if (decision() === 'reject') {
+        <div class="form-field">
+          <label for="reject-reason">Razlog odbijanja</label>
+          <textarea id="reject-reason" rows="3" [maxlength]="textMaxLength" [formControl]="reason"></textarea>
+          @if (reason.touched && reason.invalid) {
+            <p class="error-text" role="alert">Razlog odbijanja je obavezan.</p>
+          }
+        </div>
+      }
+
+      @if (decision() === 'suggest') {
+        <div class="form-field">
+          <label for="suggest-category">Postojeća kategorija</label>
+          <select id="suggest-category" [formControl]="categoryId">
+            <option [ngValue]="null">Izaberite kategoriju</option>
+            @for (category of categories(); track category.id) {
+              <option [ngValue]="category.id">{{ category.name }}</option>
+            }
+          </select>
+          @if (categoriesError()) {
+            <p class="error-text" role="alert">{{ categoriesError() }}</p>
+          } @else if (categoryId.touched && categoryId.invalid) {
+            <p class="error-text" role="alert">Izaberite kategoriju.</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="suggest-note">Napomena korisniku (nije obavezna)</label>
+          <textarea id="suggest-note" rows="2" [maxlength]="textMaxLength" [formControl]="note"></textarea>
+        </div>
+      }
+
+      @if (confirming()) {
+        <div class="confirm-box" role="alert">
+          <p>{{ summary(proposal) }}</p>
+          <p class="muted">Korisnik dobija obaveštenje o odluci.</p>
+          <div class="buttons">
+            <button type="button" class="primary-button" [disabled]="saving()" (click)="confirm()">
+              Potvrdi odluku
+            </button>
+            <button type="button" class="secondary-button" [disabled]="saving()" (click)="confirming.set(false)">
+              Nazad
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="buttons">
+          <button type="button" class="primary-button" (click)="review()">Dalje</button>
+          <button type="button" class="secondary-button" (click)="closeDecision()">Odustani</button>
+        </div>
+      }
+
+      @if (decisionError()) {
+        <p class="error-text" role="alert">{{ decisionError() }}</p>
+      }
+    </article>
+  }
+</section>

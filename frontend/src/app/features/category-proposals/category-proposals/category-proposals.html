@@ -68,6 +68,7 @@
               <th>Element</th>
               <th>Poslato</th>
               <th>Status</th>
+              <th>Odluka</th>
             </tr>
           </thead>
           <tbody>
@@ -78,8 +79,16 @@
                 <td class="date">{{ proposal.createdAt | date: 'dd.MM.yyyy.' }}</td>
                 <td>
                   <span class="chip" [class]="'chip-' + proposal.status.toLowerCase()">
-                    {{ statusLabels[proposal.status] }}
+                    {{ statusLabel(proposal) }}
                   </span>
+                </td>
+                <td class="decision-text">
+                  @if (proposal.suggestedCategoryName) {
+                    <span>Predložena kategorija: {{ proposal.suggestedCategoryName }}.</span>
+                  }
+                  @if (proposal.decisionNote) {
+                    <span>{{ proposal.decisionNote }}</span>
+                  }
                 </td>
               </tr>
             }
