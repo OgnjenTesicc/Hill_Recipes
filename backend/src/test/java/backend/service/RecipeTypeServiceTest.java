@@ -86,4 +86,30 @@ public class RecipeTypeServiceTest {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
+
+    @Test
+    public void deleteOfTypeUsedByRecipeIsRefused() {
+        RecipeType type = new RecipeType();
+        type.setId(2L);
+        when(recipeTypeRepository.findById(2L)).thenReturn(Optional.of(type));
+        when(recipeTypeRepository.countRecipesUsingType(2L)).thenReturn(1L);
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> recipeTypeService.delete(2L));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(recipeTypeRepository, never()).delete(any());
+    }
+
+    @Test
+    public void deleteOfUnusedTypeRemovesIt() {
+        RecipeType type = new RecipeType();
+        type.setId(3L);
+        when(recipeTypeRepository.findById(3L)).thenReturn(Optional.of(type));
+        when(recipeTypeRepository.countRecipesUsingType(3L)).thenReturn(0L);
+
+        recipeTypeService.delete(3L);
+
+        verify(recipeTypeRepository).delete(type);
+    }
 }
