@@ -2,9 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { CategoryProposals } from './category-proposals';
+import { NotificationSocketService } from '../../../core/services/notification-socket';
+import { AppNotification } from '../../../shared/models/notification';
 import { CategoryProposalService } from '../../../core/services/category-proposal';
 import { CategoryProposal } from '../../../shared/models/category-proposal';
 
@@ -13,6 +15,7 @@ describe('CategoryProposals', () => {
 
   const proposalService = { getMyProposals: vi.fn(), createProposal: vi.fn() };
   const snackBar = { open: vi.fn() };
+  let received: Subject<AppNotification>;
 
   const proposal = (id: number, name: string): CategoryProposal => ({
     id,
@@ -27,6 +30,7 @@ describe('CategoryProposals', () => {
     proposalService.getMyProposals.mockReset();
     proposalService.createProposal.mockReset();
     snackBar.open.mockReset();
+    received = new Subject<AppNotification>();
     proposalService.getMyProposals.mockReturnValue(
       proposals instanceof Error ? throwError(() => proposals) : of(proposals),
     );
@@ -37,6 +41,7 @@ describe('CategoryProposals', () => {
       providers: [
         { provide: CategoryProposalService, useValue: proposalService },
         { provide: MatSnackBar, useValue: snackBar },
+        { provide: NotificationSocketService, useValue: { received } },
       ],
     }).compileComponents();
 
@@ -141,5 +146,17 @@ describe('CategoryProposals', () => {
     expect(text()).toContain('Kategorija sa tim nazivom već postoji');
     expect(root().querySelector<HTMLInputElement>('#proposal-name')!.value).toBe('Mlečni proizvodi');
     expect(snackBar.open).not.toHaveBeenCalled();
+  });
+
+  it('updates the table when a notification about a proposal arrives', async () => {
+    await setup([proposal(1, 'Žitarice')]);
+    proposalService.getMyProposals.mockReturnValue(
+      of([{ ...proposal(1, 'Žitarice'), status: 'REJECTED', decisionNote: 'Već postoji' }]),
+    );
+
+    received.next({ id: 1, type: 'CATEGORY_PROPOSAL', message: 'Odbijen', createdAt: '', read: false });
+    await fixture.whenStable();
+
+    expect(text()).toContain('Već postoji');
   });
 });
