@@ -81,7 +81,11 @@ public class RecipeTypeService {
     public void delete(Long id) {
         RecipeType type = find(id);
 
-        // TODO: refuse deletion when the type is used by a recipe, once Recipe is implemented.
+        if (recipeTypeRepository.countRecipesUsingType(id) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Tip recepta se koristi u receptima i ne može se obrisati");
+        }
+
         recipeTypeRepository.delete(type);
     }
 
