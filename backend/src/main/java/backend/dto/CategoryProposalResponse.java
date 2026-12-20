@@ -11,7 +11,9 @@ public record CategoryProposalResponse(
         String proposedName,
         String explanation,
         CategoryProposalStatus status,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String decisionNote,
+        String suggestedCategoryName) {
 
     public static CategoryProposalResponse from(CategoryProposal proposal) {
         return new CategoryProposalResponse(
@@ -20,6 +22,8 @@ public record CategoryProposalResponse(
                 proposal.getProposedName(),
                 proposal.getExplanation(),
                 proposal.getStatus(),
-                proposal.getCreatedAt());
+                proposal.getCreatedAt(),
+                proposal.getDecisionNote(),
+                proposal.getSuggestedCategory() == null ? null : proposal.getSuggestedCategory().getName());
     }
 }

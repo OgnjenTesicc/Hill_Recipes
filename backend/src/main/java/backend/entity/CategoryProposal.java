@@ -43,7 +43,28 @@ public class CategoryProposal {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    // The reason of a rejection or the note of a suggestion of another category.
+    @Column(length = 500)
+    private String decisionNote;
+
+    // The existing category that the administrator suggests instead of a new one.
+    @ManyToOne
+    @JoinColumn(name = "suggested_category_id")
+    private IngredientCategory suggestedCategory;
+
+    private LocalDateTime decidedAt;
+
     public CategoryProposal() {
+    }
+
+    /** Creates a new pending proposal. */
+    public CategoryProposal(User proposer, String element, String proposedName, String explanation) {
+        this.proposer = proposer;
+        this.element = element;
+        this.proposedName = proposedName;
+        this.explanation = explanation;
+        this.status = CategoryProposalStatus.PENDING;
+        this.createdAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -100,5 +121,29 @@ public class CategoryProposal {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getDecisionNote() {
+        return decisionNote;
+    }
+
+    public void setDecisionNote(String decisionNote) {
+        this.decisionNote = decisionNote;
+    }
+
+    public IngredientCategory getSuggestedCategory() {
+        return suggestedCategory;
+    }
+
+    public void setSuggestedCategory(IngredientCategory suggestedCategory) {
+        this.suggestedCategory = suggestedCategory;
+    }
+
+    public LocalDateTime getDecidedAt() {
+        return decidedAt;
+    }
+
+    public void setDecidedAt(LocalDateTime decidedAt) {
+        this.decidedAt = decidedAt;
     }
 }

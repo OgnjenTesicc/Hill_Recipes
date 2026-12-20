@@ -1,6 +1,5 @@
 package backend.service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -11,7 +10,6 @@ import org.springframework.web.server.ResponseStatusException;
 import backend.dto.CategoryProposalResponse;
 import backend.dto.CreateCategoryProposalRequest;
 import backend.entity.CategoryProposal;
-import backend.entity.CategoryProposalStatus;
 import backend.entity.NotificationType;
 import backend.entity.User;
 import backend.repository.CategoryProposalRepository;
@@ -59,13 +57,8 @@ public class CategoryProposalService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Kategorija sa tim nazivom već postoji");
         }
 
-        CategoryProposal proposal = new CategoryProposal();
-        proposal.setProposer(proposer);
-        proposal.setElement(request.element().trim());
-        proposal.setProposedName(proposedName);
-        proposal.setExplanation(normalize(request.explanation()));
-        proposal.setStatus(CategoryProposalStatus.PENDING);
-        proposal.setCreatedAt(LocalDateTime.now());
+        CategoryProposal proposal = new CategoryProposal(
+                proposer, request.element().trim(), proposedName, normalize(request.explanation()));
 
         CategoryProposal saved = proposalRepository.save(proposal);
         notifyAdministrators(saved);

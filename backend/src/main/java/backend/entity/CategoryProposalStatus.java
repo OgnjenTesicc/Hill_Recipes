@@ -4,5 +4,6 @@ package backend.entity;
 public enum CategoryProposalStatus {
     PENDING,
     APPROVED,
+    // A rejected proposal can carry a suggestion of another, existing category.
     REJECTED
 }
