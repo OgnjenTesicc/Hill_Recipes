@@ -9,9 +9,13 @@ import backend.entity.PreparationType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 public class RecipeStepRequest {
+
+    @Positive(message = "Identifikator koraka nije ispravan.")
+    private Long id;
 
     @NotBlank(message = "Naslov koraka je obavezan.")
     @Size(max = 255, message = "Naslov koraka može imati najviše 255 karaktera.")
@@ -28,7 +32,18 @@ public class RecipeStepRequest {
 
     private List<MultipartFile> images = new ArrayList<>();
 
+    private List<@PositiveOrZero Integer> retainedImageIndexes =
+            new ArrayList<>();
+
     public RecipeStepRequest() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getTitle() {
@@ -51,7 +66,8 @@ public class RecipeStepRequest {
         return preparationType;
     }
 
-    public void setPreparationType(PreparationType preparationType) {
+    public void setPreparationType(
+            PreparationType preparationType) {
         this.preparationType = preparationType;
     }
 
@@ -69,5 +85,14 @@ public class RecipeStepRequest {
 
     public void setImages(List<MultipartFile> images) {
         this.images = images;
+    }
+
+    public List<Integer> getRetainedImageIndexes() {
+        return retainedImageIndexes;
+    }
+
+    public void setRetainedImageIndexes(
+            List<Integer> retainedImageIndexes) {
+        this.retainedImageIndexes = retainedImageIndexes;
     }
 }

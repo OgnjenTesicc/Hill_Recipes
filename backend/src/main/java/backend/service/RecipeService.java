@@ -44,6 +44,7 @@ import backend.dto.RecipeStepRequest;
 import backend.entity.PreparationType;
 import backend.entity.RecipeStep;
 import backend.dto.RecipeStepResponse;
+import backend.dto.UpdateRecipeRequest;
 
 @Service
 public class RecipeService {
@@ -195,6 +196,333 @@ public class RecipeService {
         Recipe savedRecipe = recipeRepository.save(recipe);
 
         return toRecipeResponse(savedRecipe);
+    }
+
+    @Transactional
+    public RecipeResponse updateRecipe(
+            Long id,
+            String username,
+            UpdateRecipeRequest request,
+            MultipartFile image,
+            List<MultipartFile> additionalImages,
+            MultipartFile video) {
+
+        Recipe recipe = recipeRepository
+                .findByIdAndRemovedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        if (!recipe.getAuthor().getUsername().equals(username)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Možete izmeniti samo sopstveni recept.");
+        }
+
+        RecipeType mealType = findRecipeType(
+                request.getMealTypeId(),
+                RecipeTypeKind.MEAL);
+
+        RecipeType dishType = findRecipeType(
+                request.getDishTypeId(),
+                RecipeTypeKind.DISH);
+
+        RecipeType dietType = findRecipeType(
+                request.getDietTypeId(),
+                RecipeTypeKind.DIET);
+
+        List<MultipartFile> images =
+                additionalImages == null
+                        ? List.of()
+                        : additionalImages;
+
+        List<String> retainedImages = getRetainedImages(
+                recipe.getAdditionalImages(),
+                request.getRetainedAdditionalImageIndexes());
+
+        if (retainedImages.size() + images.size()
+                > MAX_ADDITIONAL_IMAGES) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Možete dodati najviše 10 dodatnih fotografija.");
+        }
+
+        String videoUrl =
+                normalizeOptionalText(request.getVideoUrl());
+
+        validateMedia(images, video, videoUrl);
+        validateRecipeSteps(request.getSteps());
+
+        if (request.isRetainUploadedVideo()
+                && (recipe.getVideoPath() == null
+                || video != null
+                || videoUrl != null)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Izbor videa nije ispravan.");
+        }
+
+        Set<String> oldImages = getRecipeImagePaths(recipe);
+        String oldVideoPath = recipe.getVideoPath();
+
+        List<String> savedImages = new ArrayList<>();
+        List<String> savedVideos = new ArrayList<>();
+
+        Set<String> removedImages = new HashSet<>();
+        List<String> removedVideos = new ArrayList<>();
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+
+                    @Override
+                    public void afterCommit() {
+                        removedImages.forEach(
+                                recipeImageService::deleteImage);
+
+                        removedVideos.forEach(
+                                recipeVideoService::deleteVideo);
+                    }
+
+                    @Override
+                    public void afterCompletion(int status) {
+
+                        if (status == STATUS_ROLLED_BACK) {
+                            savedImages.forEach(
+                                    recipeImageService::deleteImage);
+
+                            savedVideos.forEach(
+                                    recipeVideoService::deleteVideo);
+                        }
+                    }
+                });
+
+        recipe.setName(request.getName().trim());
+        recipe.setMealType(mealType);
+        recipe.setDishType(dishType);
+        recipe.setDietType(dietType);
+        recipe.setServings(request.getServings());
+        recipe.setPreparationTime(request.getPreparationTime());
+
+        updateRecipeIngredients(recipe, request.getIngredients());
+
+        addRecipeInformation(recipe, request);
+
+        if (image != null) {
+
+            String imagePath = recipeImageService.saveImage(image);
+
+            savedImages.add(imagePath);
+            recipe.setMainImagePath(imagePath);
+        }
+
+        recipe.getAdditionalImages().clear();
+        recipe.getAdditionalImages().addAll(retainedImages);
+
+        for (MultipartFile additionalImage : images) {
+
+            String imagePath =
+                    recipeImageService.saveImage(additionalImage);
+
+            savedImages.add(imagePath);
+            recipe.addAdditionalImage(imagePath);
+        }
+
+        if (video != null) {
+
+            String videoPath = recipeVideoService.saveVideo(video);
+
+            savedVideos.add(videoPath);
+            recipe.setVideoPath(videoPath);
+
+        } else if (!request.isRetainUploadedVideo()) {
+
+            recipe.setVideoPath(null);
+        }
+
+        updateRecipeSteps(
+                recipe,
+                request.getSteps(),
+                savedImages);
+
+        removedImages.addAll(oldImages);
+        removedImages.removeAll(getRecipeImagePaths(recipe));
+
+        if (oldVideoPath != null
+                && !oldVideoPath.equals(recipe.getVideoPath())) {
+
+            removedVideos.add(oldVideoPath);
+        }
+
+        Recipe savedRecipe = recipeRepository.save(recipe);
+
+        return toRecipeResponse(savedRecipe);
+    }
+
+    private void updateRecipeIngredients(
+            Recipe recipe,
+            List<RecipeIngredientRequest> ingredients) {
+
+        Recipe requestedRecipe = new Recipe();
+
+        addRecipeIngredients(requestedRecipe, ingredients);
+
+        Set<Long> requestedIds = new HashSet<>();
+
+        for (RecipeIngredient requested :
+                requestedRecipe.getIngredients()) {
+
+            Long ingredientId = requested.getIngredient().getId();
+
+            requestedIds.add(ingredientId);
+
+            RecipeIngredient existing = recipe.getIngredients()
+                    .stream()
+                    .filter(ingredient ->
+                            ingredient.getIngredient().getId()
+                                    .equals(ingredientId))
+                    .findFirst()
+                    .orElse(null);
+
+            if (existing != null) {
+                existing.setQuantity(requested.getQuantity());
+            } else {
+                recipe.addIngredient(requested);
+            }
+        }
+
+        for (RecipeIngredient existing :
+                new ArrayList<>(recipe.getIngredients())) {
+
+            if (!requestedIds.contains(
+                    existing.getIngredient().getId())) {
+
+                recipe.removeIngredient(existing);
+            }
+        }
+    }
+
+    private void updateRecipeSteps(
+            Recipe recipe,
+            List<RecipeStepRequest> requests,
+            List<String> savedImages) {
+
+        List<RecipeStep> existingSteps =
+                new ArrayList<>(recipe.getSteps());
+
+        Set<Long> retainedStepIds = new HashSet<>();
+
+        List<RecipeStepRequest> steps =
+                requests == null ? List.of() : requests;
+
+        int stepOrder = 1;
+
+        for (RecipeStepRequest request : steps) {
+
+            RecipeStep step;
+
+            if (request.getId() != null) {
+
+                if (!retainedStepIds.add(request.getId())) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Isti korak ne može biti dodat više puta.");
+                }
+
+                step = existingSteps.stream()
+                        .filter(existing ->
+                                request.getId().equals(existing.getId()))
+                        .findFirst()
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Izabrani korak ne pripada receptu."));
+
+            } else {
+
+                step = new RecipeStep();
+                recipe.addStep(step);
+            }
+
+            List<String> retainedImages = getRetainedImages(
+                    step.getImages(),
+                    request.getRetainedImageIndexes());
+
+            step.setStepOrder(stepOrder++);
+            step.setTitle(request.getTitle().trim());
+            step.setDescription(request.getDescription().trim());
+            step.setPreparationType(request.getPreparationType());
+            step.setDuration(request.getDuration());
+
+            step.getImages().clear();
+            step.getImages().addAll(retainedImages);
+
+            if (request.getImages() != null) {
+
+                for (MultipartFile image : request.getImages()) {
+
+                    String imagePath =
+                            recipeImageService.saveImage(image);
+
+                    savedImages.add(imagePath);
+                    step.addImage(imagePath);
+                }
+            }
+        }
+
+        for (RecipeStep existing : existingSteps) {
+
+            if (!retainedStepIds.contains(existing.getId())) {
+                recipe.getSteps().remove(existing);
+            }
+        }
+    }
+
+    private List<String> getRetainedImages(
+            List<String> existingImages,
+            List<Integer> indexes) {
+
+        List<String> retainedImages = new ArrayList<>();
+
+        if (indexes == null) {
+            return retainedImages;
+        }
+
+        Set<Integer> selectedIndexes = new HashSet<>();
+
+        for (Integer index : indexes) {
+
+            if (index == null
+                    || index < 0
+                    || index >= existingImages.size()
+                    || !selectedIndexes.add(index)) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Izabrana fotografija nije ispravna.");
+            }
+
+            retainedImages.add(existingImages.get(index));
+        }
+
+        return retainedImages;
+    }
+
+    private Set<String> getRecipeImagePaths(Recipe recipe) {
+
+        Set<String> paths = new HashSet<>();
+
+        if (recipe.getMainImagePath() != null) {
+            paths.add(recipe.getMainImagePath());
+        }
+
+        paths.addAll(recipe.getAdditionalImages());
+
+        for (RecipeStep step : recipe.getSteps()) {
+            paths.addAll(step.getImages());
+        }
+
+        return paths;
     }
 
     private void addRecipeInformation(
@@ -539,7 +867,10 @@ public class RecipeService {
                 getAdditionalImageUrls(recipe, baseUrl),
                 recipe.getVideoUrl(),
                 getUploadedVideoUrl(recipe, baseUrl),
-                getStepResponses(recipe, baseUrl)
+                getStepResponses(recipe, baseUrl),
+                recipe.getMealType().getId(),
+                recipe.getDishType().getId(),
+                recipe.getDietType().getId()
         );
     }
 

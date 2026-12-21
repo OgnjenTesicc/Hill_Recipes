@@ -10,6 +10,10 @@ const routes: Routes = [
     component: CreateRecipe
   },
   {
+    path: ':id/edit',
+    component: CreateRecipe
+  },
+  {
     path: ':id',
     component: RecipeDetails
   }

@@ -1,13 +1,16 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
 
 import { BehaviorSubject, of, throwError, Subject } from 'rxjs';
 import { vi } from 'vitest';
 
 import { RecipeDetails } from './recipe-details';
 import { RecipeService } from '../../../core/services/recipe';
+import { AuthService } from '../../../core/services/auth';
 import { RecipeDetailsResponse } from '../../../shared/models/recipe';
 
 describe('RecipeDetails', () => {
@@ -104,12 +107,20 @@ describe('RecipeDetails', () => {
     getRecipeImage: vi.fn(),
     getAdditionalImage: vi.fn(),
     getRecipeVideo: vi.fn(),
-    getStepImage: vi.fn()
+    getStepImage: vi.fn(),
+    deleteRecipe: vi.fn()
   };
+
+  const authMock = { getUsername: vi.fn() };
+  const routerMock = { navigate: vi.fn() };
+  const dialogMock = { open: vi.fn() };
 
   beforeEach(async () => {
 
     vi.resetAllMocks();
+    authMock.getUsername.mockReturnValue('marko');
+    dialogMock.open.mockReturnValue({ afterClosed: () => of(true) });
+    recipeServiceMock.deleteRecipe.mockReturnValue(of(undefined));
 
     recipeServiceMock.getRecipeById.mockReturnValue(
       of(mockRecipe)
@@ -131,8 +142,11 @@ describe('RecipeDetails', () => {
 
     await TestBed.configureTestingModule({
       declarations: [RecipeDetails],
-      imports: [CommonModule],
+      imports: [CommonModule, MatButtonModule],
       providers: [
+        { provide: Router, useValue: routerMock },
+        { provide: AuthService, useValue: authMock },
+        { provide: MatDialog, useValue: dialogMock },
         {
           provide: RecipeService,
           useValue: recipeServiceMock
@@ -169,6 +183,86 @@ describe('RecipeDetails', () => {
 
     fixture.detectChanges();
   }
+
+  it('should show edit and delete buttons only to the author', () => {
+
+    expect(fixture.nativeElement.querySelector('.recipe-owner-actions'))
+      .not.toBeNull();
+
+    loadRecipe({ ...mockRecipe, authorUsername: 'another-user' });
+
+    expect(fixture.nativeElement.querySelector('.recipe-owner-actions'))
+      .toBeNull();
+
+    component.editRecipe();
+    component.deleteRecipe();
+
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+    expect(dialogMock.open).not.toHaveBeenCalled();
+    expect(recipeServiceMock.deleteRecipe).not.toHaveBeenCalled();
+  });
+
+  it('should navigate to the edit page', () => {
+
+    component.editRecipe();
+
+    expect(routerMock.navigate)
+      .toHaveBeenCalledWith(['/recipes', 1, 'edit']);
+  });
+
+  it('should delete an own recipe after confirmation', () => {
+
+    component.deleteRecipe();
+
+    expect(dialogMock.open).toHaveBeenCalled();
+    expect(recipeServiceMock.deleteRecipe).toHaveBeenCalledWith(1);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/profile']);
+    expect(component.deleting()).toBe(false);
+  });
+
+  it('should not delete a recipe when confirmation is cancelled', () => {
+
+    dialogMock.open.mockReturnValue({ afterClosed: () => of(false) });
+
+    component.deleteRecipe();
+
+    expect(recipeServiceMock.deleteRecipe).not.toHaveBeenCalled();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+    expect(component.deleting()).toBe(false);
+  });
+
+  it('should allow retrying if recipe deletion fails', () => {
+
+    recipeServiceMock.deleteRecipe.mockReturnValue(
+      throwError(() => ({ status: 500 }))
+    );
+
+    component.deleteRecipe();
+
+    expect(component.deleteError()).toBe(
+      'Došlo je do greške pri brisanju recepta.'
+    );
+    expect(component.deleting()).toBe(false);
+    expect(component.recipe()).toEqual(mockRecipe);
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should not send duplicate delete requests', () => {
+
+    const pending = new Subject<void>();
+    recipeServiceMock.deleteRecipe.mockReturnValue(pending);
+
+    component.deleteRecipe();
+    component.deleteRecipe();
+
+    expect(recipeServiceMock.deleteRecipe).toHaveBeenCalledTimes(1);
+    expect(component.deleting()).toBe(true);
+
+    pending.next();
+    pending.complete();
+
+    expect(component.deleting()).toBe(false);
+  });
 
   it('should create the component', () => {
     expect(component).toBeTruthy();

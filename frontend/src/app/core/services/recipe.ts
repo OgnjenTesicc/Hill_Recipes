@@ -9,6 +9,7 @@ import {
   RecipeType,
   RecipeTypeKind,
   CreateRecipeRequest,
+  UpdateRecipeRequest,
   RecipeResponse,
   RecipePageResponse,
   RecipeDetailsResponse,
@@ -71,6 +72,84 @@ export class RecipeService {
     video: File | null = null
   ): Observable<RecipeResponse> {
 
+    const formData = this.buildRecipeFormData(
+      request, image, additionalImages, video
+    );
+
+    return this.http.post<RecipeResponse>(
+      `${API_URL}/recipes`,
+      formData
+    );
+  }
+
+  updateRecipe(
+    id: number,
+    request: UpdateRecipeRequest,
+    image: File | null,
+    additionalImages: File[] = [],
+    video: File | null = null
+  ): Observable<RecipeResponse> {
+
+    const formData = this.buildRecipeFormData(
+      request, image, additionalImages, video
+    );
+
+    request.retainedAdditionalImageIndexes.forEach(
+      (imageIndex, index) => {
+
+        formData.append(
+          `retainedAdditionalImageIndexes[${index}]`,
+          String(imageIndex)
+        );
+      }
+    );
+
+    formData.append(
+      'retainUploadedVideo',
+      String(request.retainUploadedVideo)
+    );
+
+    (request.steps ?? []).forEach((step, index) => {
+
+      if (step.id !== undefined) {
+
+        formData.append(
+          `steps[${index}].id`,
+          String(step.id)
+        );
+      }
+
+      step.retainedImageIndexes.forEach(
+        (imageIndex, retainedIndex) => {
+
+          formData.append(
+            `steps[${index}].retainedImageIndexes[${retainedIndex}]`,
+            String(imageIndex)
+          );
+        }
+      );
+    });
+
+    return this.http.put<RecipeResponse>(
+      `${API_URL}/recipes/${id}`,
+      formData
+    );
+  }
+
+  deleteRecipe(id: number): Observable<void> {
+
+    return this.http.delete<void>(
+      `${API_URL}/recipes/${id}`
+    );
+  }
+
+  private buildRecipeFormData(
+    request: CreateRecipeRequest,
+    image: File | null,
+    additionalImages: File[],
+    video: File | null
+  ): FormData {
+
     const formData = new FormData();
 
     formData.append('name', request.name);
@@ -79,7 +158,9 @@ export class RecipeService {
     formData.append('dietTypeId', String(request.dietTypeId));
     formData.append('servings', String(request.servings));
     formData.append('preparationTime', String(request.preparationTime));
-    formData.append('image', image);
+    if (image !== null) {
+      formData.append('image', image);
+    }
 
     (request.ingredients ?? []).forEach((ingredient, index) => {
 
@@ -164,10 +245,7 @@ export class RecipeService {
       formData.append('video', video);
     }
 
-    return this.http.post<RecipeResponse>(
-      `${API_URL}/recipes`,
-      formData
-    );
+    return formData;
   }
 
   private appendOptionalField(

@@ -70,6 +70,11 @@ export interface RecipeStepRequest {
   images: File[];
 }
 
+export interface UpdateRecipeStepRequest extends RecipeStepRequest {
+  id?: number;
+  retainedImageIndexes: number[];
+}
+
 export interface RecipeStepResponse {
   id: number;
   stepOrder: number;
@@ -94,6 +99,12 @@ export interface CreateRecipeRequest {
   originCity?: string;
   story?: string;
   videoUrl?: string;
+}
+
+export interface UpdateRecipeRequest extends CreateRecipeRequest {
+  steps?: UpdateRecipeStepRequest[];
+  retainedAdditionalImageIndexes: number[];
+  retainUploadedVideo: boolean;
 }
 
 export interface RecipeResponse {
@@ -141,4 +152,7 @@ export interface RecipeDetailsResponse {
   videoUrl: string | null;
   uploadedVideoUrl: string | null;
   steps?: RecipeStepResponse[];
+  mealTypeId?: number;
+  dishTypeId?: number;
+  dietTypeId?: number;
 }

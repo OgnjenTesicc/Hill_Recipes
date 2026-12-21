@@ -1,12 +1,14 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { RecipesModule } from '../recipes-module';
 import { CreateRecipe } from './create-recipe';
 import { RecipeService } from '../../../core/services/recipe';
+import { AuthService } from '../../../core/services/auth';
 
 import {
   AvailableRecipeIngredient,
@@ -114,16 +116,29 @@ describe('CreateRecipe', () => {
   const recipeServiceMock = {
     getRecipeTypes: vi.fn(),
     getAvailableIngredients: vi.fn(),
-    createRecipe: vi.fn()
+    createRecipe: vi.fn(),
+    updateRecipe: vi.fn(),
+    getRecipeById: vi.fn(),
+    getRecipeImage: vi.fn(),
+    getAdditionalImage: vi.fn(),
+    getStepImage: vi.fn(),
+    getRecipeVideo: vi.fn()
   };
 
   const routerMock = {
     navigate: vi.fn()
   };
 
+  const routeMock = { snapshot: { paramMap: convertToParamMap({}) } };
+  const authMock = { getUsername: vi.fn() };
+  const dialogMock = { open: vi.fn() };
+
   beforeEach(async () => {
 
     vi.resetAllMocks();
+    routeMock.snapshot.paramMap = convertToParamMap({});
+    authMock.getUsername.mockReturnValue('marko');
+    dialogMock.open.mockReturnValue({ afterClosed: () => of(true) });
 
     recipeServiceMock.getRecipeTypes.mockImplementation(
       (kind: string) => {
@@ -164,7 +179,10 @@ describe('CreateRecipe', () => {
         {
           provide: Router,
           useValue: routerMock
-        }
+        },
+        { provide: ActivatedRoute, useValue: routeMock },
+        { provide: AuthService, useValue: authMock },
+        { provide: MatDialog, useValue: dialogMock }
       ]
     }).compileComponents();
 
@@ -177,6 +195,129 @@ describe('CreateRecipe', () => {
   afterEach(() => {
     fixture.destroy();
     vi.restoreAllMocks();
+  });
+
+  function openEditForm(authorUsername = 'marko'): void {
+
+    fixture.destroy();
+
+    routeMock.snapshot.paramMap = convertToParamMap({ id: '1' });
+
+    recipeServiceMock.getRecipeById.mockReturnValue(of({
+      ...recipeResponse,
+      authorUsername,
+      mealType: 'Deserti',
+      dishType: 'Palacinke',
+      dietType: 'Mrsna',
+      ingredients: [{
+        ingredientId: 1,
+        name: 'Flour',
+        quantity: 200,
+        unit: 'g',
+        type: 'GENERIC',
+        textColor: null
+      }],
+      allergens: [],
+      originCountry: 'Srbija',
+      originRegion: null,
+      originCity: null,
+      story: 'Original story',
+      additionalImageUrls: ['/api/recipes/1/images/0'],
+      videoUrl: null,
+      uploadedVideoUrl: '/api/recipes/1/video',
+      steps: [{
+        id: 20,
+        stepOrder: 1,
+        title: 'Bake',
+        description: 'Bake the dough',
+        preparationType: 'BAKING',
+        duration: 25,
+        imageUrls: ['/api/recipes/1/steps/1/images/0']
+      }]
+    }));
+
+    const image = new Blob(['image'], { type: 'image/png' });
+
+    recipeServiceMock.getRecipeImage.mockReturnValue(of(image));
+    recipeServiceMock.getAdditionalImage.mockReturnValue(of(image));
+    recipeServiceMock.getStepImage.mockReturnValue(of(image));
+    recipeServiceMock.getRecipeVideo.mockReturnValue(
+      of(new Blob(['video'], { type: 'video/mp4' }))
+    );
+    recipeServiceMock.updateRecipe.mockReturnValue(of(recipeResponse));
+
+    fixture = TestBed.createComponent(CreateRecipe);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  it('should prefill the edit form', () => {
+
+    openEditForm();
+
+    expect(component.isEditMode).toBe(true);
+    expect(component.editReady()).toBe(true);
+    expect(component.form.valid).toBe(true);
+    expect(component.form.controls.name.value).toBe('Palacinke');
+    expect(component.mediaForm.controls.originCountry.value).toBe('Srbija');
+    expect(component.selectedIngredients()[0].quantity).toBe(200);
+    expect(component.stepsForm.at(0).controls.id.value).toBe(20);
+    expect(component.stepsForm.at(0).controls.duration.value).toBe(25);
+    expect(component.additionalImages().length).toBe(1);
+    expect(component.videoMode()).toBe('file');
+  });
+
+  it('should retain existing media and submit confirmed edits', () => {
+
+    openEditForm();
+
+    component.form.controls.name.setValue('Updated recipe');
+    component.saveRecipe();
+
+    expect(dialogMock.open).toHaveBeenCalled();
+    expect(recipeServiceMock.updateRecipe).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        name: 'Updated recipe',
+        retainedAdditionalImageIndexes: [0],
+        retainUploadedVideo: true,
+        steps: [expect.objectContaining({
+          id: 20,
+          retainedImageIndexes: [0],
+          images: []
+        })]
+      }),
+      null, [], null
+    );
+
+    expect(recipeServiceMock.createRecipe).not.toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/recipes', 1]);
+  });
+
+  it('should not submit cancelled edits', () => {
+
+    openEditForm();
+    dialogMock.open.mockReturnValue({ afterClosed: () => of(false) });
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.updateRecipe).not.toHaveBeenCalled();
+    expect(component.saving()).toBe(false);
+  });
+
+  it('should not allow editing another author recipe', () => {
+
+    openEditForm('other');
+
+    expect(component.editReady()).toBe(false);
+    expect(component.error()).toBe(
+      'Možete izmeniti samo sopstveni recept.'
+    );
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.updateRecipe).not.toHaveBeenCalled();
+    expect(recipeServiceMock.getRecipeImage).not.toHaveBeenCalled();
   });
 
   function selectFile(file: File): void {

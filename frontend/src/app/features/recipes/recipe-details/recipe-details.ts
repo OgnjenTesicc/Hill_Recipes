@@ -5,7 +5,8 @@ import {
   inject,
   signal
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -17,6 +18,8 @@ import {
   tap
 } from 'rxjs';
 import { RecipeService } from '../../../core/services/recipe';
+import { AuthService } from '../../../core/services/auth';
+import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 import {
   PreparationType,
   RecipeDetailsResponse
@@ -45,11 +48,23 @@ export class RecipeDetails {
   private recipeService = inject(RecipeService);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   readonly recipe = signal<RecipeDetailsResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly imageUrl = signal<string | null>(null);
+
+  readonly deleting = signal(false);
+  readonly deleteError = signal('');
+
+  readonly isOwnRecipe = computed(() => {
+    const recipe = this.recipe();
+    return !!recipe &&
+      recipe.authorUsername === this.authService.getUsername();
+  });
 
   readonly additionalImages =
     signal<AdditionalRecipeImage[]>([]);
@@ -124,6 +139,7 @@ private readonly preparationTypeLabels:
 
         this.loading.set(true);
         this.error.set('');
+        this.deleteError.set('');
         this.recipe.set(null);
 
         this.clearMedia();
@@ -171,6 +187,70 @@ private readonly preparationTypeLabels:
       takeUntilDestroyed(this.destroyRef)
 
     ).subscribe();
+  }
+
+  editRecipe(): void {
+
+    const recipe = this.recipe();
+
+    if (!recipe || !this.isOwnRecipe() || this.deleting()) {
+      return;
+    }
+
+    this.router.navigate(['/recipes', recipe.id, 'edit']);
+  }
+
+  deleteRecipe(): void {
+
+    const recipe = this.recipe();
+
+    if (!recipe || !this.isOwnRecipe() || this.deleting()) {
+      return;
+    }
+
+    this.deleteError.set('');
+    this.deleting.set(true);
+
+    this.dialog.open(ConfirmDialog, {
+      data: {
+        title: 'Brisanje recepta',
+        message: 'Da li ste sigurni da želite da obrišete ovaj recept?',
+        confirmLabel: 'Obriši',
+        cancelLabel: 'Otkaži'
+      }
+    }).afterClosed().pipe(
+      switchMap(confirmed => {
+
+        if (confirmed !== true || this.recipe()?.id !== recipe.id) {
+          this.deleting.set(false);
+          return EMPTY;
+        }
+
+        return this.recipeService.deleteRecipe(recipe.id);
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: () => {
+
+        this.deleting.set(false);
+
+        if (this.recipe()?.id === recipe.id) {
+          this.router.navigate(['/profile']);
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+
+        this.deleting.set(false);
+
+        this.deleteError.set(
+          error.status === 403
+            ? 'Možete obrisati samo sopstveni recept.'
+            : error.status === 404
+              ? 'Recept nije pronađen.'
+              : 'Došlo je do greške pri brisanju recepta.'
+        );
+      }
+    });
   }
 
   private loadMainImage(recipe: RecipeDetailsResponse) {

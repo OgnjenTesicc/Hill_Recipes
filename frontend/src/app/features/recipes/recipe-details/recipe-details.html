@@ -23,6 +23,38 @@
           </p>
         }
 
+        @if (isOwnRecipe()) {
+
+          <div class="recipe-owner-actions" style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px;">
+
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="deleting()"
+              (click)="editRecipe()"
+            >
+              Izmeni recept
+            </button>
+
+            <button
+              mat-stroked-button
+              type="button"
+              class="delete-recipe-button"
+              style="--mat-button-outlined-label-text-color: #b42318; --mat-button-outlined-outline-color: #b42318;"
+              [disabled]="deleting()"
+              (click)="deleteRecipe()"
+            >
+              {{ deleting() ? 'Brisanje...' : 'Obriši recept' }}
+            </button>
+
+          </div>
+
+          @if (deleteError()) {
+            <p class="error-message" role="alert">{{ deleteError() }}</p>
+          }
+
+        }
+
       </header>
 
       @if (imageUrl(); as image) {
