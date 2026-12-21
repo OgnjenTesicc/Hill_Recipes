@@ -572,44 +572,363 @@
 
         <!-- Step 3: Preparation steps -->
 
-        <mat-step>
+            <!-- Step 3: Preparation steps -->
 
-          <ng-template matStepLabel>
-            Koraci pripreme
-          </ng-template>
+<mat-step [stepControl]="stepsForm">
 
-          <div class="step-content">
+  <ng-template matStepLabel>
+    Koraci pripreme
+  </ng-template>
 
-            <h2>Koraci pripreme</h2>
+  <div class="step-content">
 
-            <p class="placeholder-message">
-              Unos koraka pripreme biće dostupan
-              u narednom sprintu.
-            </p>
+    <h2>Koraci pripreme</h2>
 
-            <div class="form-actions">
+    @if (stepsForm.length === 0) {
 
-              <button
-                mat-stroked-button
-                matStepperPrevious
-                type="button"
-              >
-                Nazad
-              </button>
+      <p class="media-hint">
+        Još nema dodatih koraka pripreme.
+      </p>
 
-              <button
-                mat-flat-button
-                matStepperNext
-                type="button"
-              >
-                Dalje
-              </button>
+    }
 
-            </div>
+    @for (
+      step of stepsForm.controls;
+      track step;
+      let index = $index
+    ) {
+
+      <div
+        class="media-section preparation-step"
+        [formGroup]="step"
+      >
+
+        <div class="preparation-step-header">
+
+          <h3>Korak {{ index + 1 }}</h3>
+
+          <div class="preparation-step-actions">
+
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="saving() || index === 0"
+              (click)="moveStep(index, -1)"
+            >
+              Pomeri gore
+            </button>
+
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="
+                saving() ||
+                index === stepsForm.length - 1
+              "
+              (click)="moveStep(index, 1)"
+            >
+              Pomeri dole
+            </button>
+
+            <button
+              mat-button
+              type="button"
+              [disabled]="saving()"
+              (click)="removeStep(index)"
+            >
+              Ukloni korak
+            </button>
 
           </div>
 
-        </mat-step>
+        </div>
+
+        <!-- Step title -->
+
+        <mat-form-field
+          appearance="outline"
+          class="full-width"
+        >
+
+          <mat-label>Naslov koraka</mat-label>
+
+          <input
+            matInput
+            formControlName="title"
+            [readonly]="saving()"
+            placeholder="Unesi naslov koraka"
+          />
+
+          @if (
+            step.controls.title.hasError('maxlength')
+          ) {
+
+            <mat-error>
+              Naslov može imati najviše 255 karaktera.
+            </mat-error>
+
+          } @else if (step.controls.title.invalid) {
+
+            <mat-error>
+              Naslov koraka je obavezan.
+            </mat-error>
+
+          }
+
+        </mat-form-field>
+
+        <!-- Step description -->
+
+        <mat-form-field
+          appearance="outline"
+          class="full-width"
+        >
+
+          <mat-label>Opis koraka</mat-label>
+
+          <textarea
+            matInput
+            formControlName="description"
+            rows="4"
+            [readonly]="saving()"
+            placeholder="Opiši postupak pripreme..."
+          ></textarea>
+
+          @if (step.controls.description.invalid) {
+
+            <mat-error>
+              Opis koraka je obavezan.
+            </mat-error>
+
+          }
+
+        </mat-form-field>
+
+        <!-- Preparation type and duration -->
+
+        <div class="fields-grid">
+
+          <mat-form-field appearance="outline">
+
+            <mat-label>Tip pripreme</mat-label>
+
+            <mat-select formControlName="preparationType">
+
+              @for (
+                type of preparationTypes;
+                track type.value
+              ) {
+
+                <mat-option [value]="type.value">
+                  {{ type.label }}
+                </mat-option>
+
+              }
+
+            </mat-select>
+
+            @if (
+              step.controls.preparationType.hasError('required')
+            ) {
+
+              <mat-error>
+                Tip pripreme je obavezan.
+              </mat-error>
+
+            }
+
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+
+            <mat-label>Trajanje (min)</mat-label>
+
+            <input
+              matInput
+              type="number"
+              min="1"
+              step="1"
+              formControlName="duration"
+              [readonly]="saving()"
+            />
+
+            @if (
+              !durationRequired(
+                step.controls.preparationType.value
+              )
+            ) {
+
+              <mat-hint>Opciono trajanje</mat-hint>
+
+            }
+
+            @if (
+              step.controls.duration.hasError('required')
+            ) {
+
+              <mat-error>
+                Trajanje je obavezno za izabrani tip.
+              </mat-error>
+
+            } @else if (step.controls.duration.invalid) {
+
+              <mat-error>
+                Unesi pozitivan ceo broj minuta.
+              </mat-error>
+
+            }
+
+          </mat-form-field>
+
+        </div>
+
+        <!-- Step images -->
+
+        <div
+          class="drop-zone"
+          (dragover)="$event.preventDefault()"
+          (drop)="onStepImagesDrop(step, $event)"
+        >
+
+          <p class="drop-title">
+            Fotografije koraka
+          </p>
+
+          <p class="drop-description">
+            Prevuci fotografije ovde ili ih izaberi
+            sa računara.
+          </p>
+
+          <input
+            #stepImagesInput
+            type="file"
+            accept="image/jpeg,image/png"
+            multiple
+            hidden
+            [disabled]="saving()"
+            (change)="onStepImagesSelected(step, $event)"
+          />
+
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="saving()"
+            (click)="stepImagesInput.click()"
+          >
+            Izaberi fotografije
+          </button>
+
+          <p class="file-hint">
+            JPG ili PNG · do 5 MB po fotografiji
+          </p>
+
+        </div>
+
+        @if (step.controls.imageError.value) {
+
+          <div class="media-error">
+
+            <p class="field-error" role="alert">
+              {{ step.controls.imageError.value }}
+            </p>
+
+            <button
+              mat-button
+              type="button"
+              (click)="step.controls.imageError.setValue('')"
+            >
+              U redu
+            </button>
+
+          </div>
+
+        }
+
+        @if (step.controls.images.value.length > 0) {
+
+          <div class="additional-images-grid">
+
+            @for (
+              image of step.controls.images.value;
+              track image.previewUrl;
+              let imageIndex = $index
+            ) {
+
+              <div class="additional-image-card">
+
+                <img
+                  [src]="image.previewUrl"
+                  [alt]="
+                    'Fotografija koraka ' + (index + 1)
+                  "
+                />
+
+                <div class="additional-image-info">
+
+                  <span
+                    class="media-file-name"
+                    [title]="image.file.name"
+                  >
+                    {{ image.file.name }}
+                  </span>
+
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="removeStepImage(step, imageIndex)"
+                  >
+                    Ukloni
+                  </button>
+
+                </div>
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="saving()"
+      (click)="addStep()"
+    >
+      Dodaj korak
+    </button>
+
+    <div class="form-actions">
+
+      <button
+        mat-stroked-button
+        matStepperPrevious
+        type="button"
+        [disabled]="saving()"
+      >
+        Nazad
+      </button>
+
+      <button
+        mat-flat-button
+        matStepperNext
+        type="button"
+        [disabled]="saving() || stepsForm.invalid"
+      >
+        Dalje
+      </button>
+
+    </div>
+
+  </div>
+
+</mat-step>
 
         <!-- Step 4: Media, origin and story -->
 
@@ -1269,21 +1588,20 @@
                   Nazad
                 </button>
 
-                <button
-                  mat-flat-button
-                  type="button"
-                  (click)="saveRecipe()"
-                  [disabled]="
-                    saving() ||
-                    form.invalid ||
-                    !ingredientsValid() ||
-                    ingredientLoading() ||
-                    !!ingredientLoadError() ||
-                    !mediaValid()
-                  "
-                >
-                  {{ saving() ? 'Čuvanje...' : 'Sačuvaj recept' }}
-                </button>
+               <button
+                mat-flat-button
+                type="button"
+                (click)="saveRecipe()"
+                [disabled]="
+                  saving() ||
+                  form.invalid ||
+                  !ingredientsValid() ||
+                  ingredientLoading() ||
+                  !!ingredientLoadError() ||
+                  stepsForm.invalid ||
+                  !mediaValid()">
+        {{ saving() ? 'Čuvanje...' : 'Sačuvaj recept' }}
+</button>
 
               </div>
 

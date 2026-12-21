@@ -542,3 +542,28 @@ mat-stepper {
     grid-template-columns: 1fr;
   }
 }
+
+/* Preparation steps */
+
+.preparation-step-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.preparation-step-header h3 {
+  margin: 8px 0;
+}
+
+.preparation-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preparation-step textarea {
+  resize: vertical;
+}

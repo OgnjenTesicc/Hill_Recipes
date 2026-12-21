@@ -1054,4 +1054,112 @@ describe('RecipeService', () => {
     );
   });
 
+
+  it('should include ordered preparation steps in multipart form data', () => {
+
+    const image = new File(
+      ['main image'], 'recipe.png', { type: 'image/png' }
+    );
+
+    const firstImage = new File(
+      ['first image'], 'first.png', { type: 'image/png' }
+    );
+
+    const secondImage = new File(
+      ['second image'], 'second.png', { type: 'image/png' }
+    );
+
+    const requestWithSteps: CreateRecipeRequest = {
+      ...recipeRequest,
+      steps: [
+        {
+          title: 'Prepare dough',
+          description: 'Mix ingredients',
+          preparationType: 'NO_HEAT',
+          duration: null,
+          images: [firstImage, secondImage]
+        },
+        {
+          title: 'Bake dough',
+          description: 'Bake for 25 minutes',
+          preparationType: 'BAKING',
+          duration: 25,
+          images: []
+        }
+      ]
+    };
+
+    service.createRecipe(requestWithSteps, image)
+      .subscribe(response => {
+        expect(response).toEqual(recipeResponse);
+      });
+
+    const request = httpMock.expectOne(`${API_URL}/recipes`);
+
+    expect(request.request.method).toBe('POST');
+
+    const body = request.request.body as FormData;
+
+    expect(body.get('steps[0].title')).toBe('Prepare dough');
+    expect(body.get('steps[0].description')).toBe('Mix ingredients');
+    expect(body.get('steps[0].preparationType')).toBe('NO_HEAT');
+    expect(body.has('steps[0].duration')).toBe(false);
+
+    expect(body.getAll('steps[0].images'))
+      .toEqual([firstImage, secondImage]);
+
+    expect(body.get('steps[1].title')).toBe('Bake dough');
+    expect(body.get('steps[1].preparationType')).toBe('BAKING');
+    expect(body.get('steps[1].duration')).toBe('25');
+
+    request.flush(recipeResponse, {
+      status: 201,
+      statusText: 'Created'
+    });
+  });
+
+  it('should create a recipe without preparation steps', () => {
+
+    const image = new File(
+      ['image content'], 'recipe.png', { type: 'image/png' }
+    );
+
+    service.createRecipe(recipeRequest, image)
+      .subscribe(response => {
+        expect(response).toEqual(recipeResponse);
+      });
+
+    const request = httpMock.expectOne(`${API_URL}/recipes`);
+
+    const body = request.request.body as FormData;
+
+    const stepFields = Array.from(body.keys())
+      .filter(key => key.startsWith('steps'));
+
+    expect(stepFields.length).toBe(0);
+
+    request.flush(recipeResponse);
+  });
+
+  it('should retrieve a preparation step image', () => {
+
+    const image = new Blob(
+      ['step image'], { type: 'image/png' }
+    );
+
+    service.getStepImage(1, 2, 0)
+      .subscribe(response => {
+        expect(response).toEqual(image);
+      });
+
+    const request = httpMock.expectOne(
+      `${API_URL}/recipes/1/steps/2/images/0`
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+
+    request.flush(image);
+  });
+
 });
