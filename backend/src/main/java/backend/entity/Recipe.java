@@ -58,6 +58,13 @@ public class Recipe {
             orphanRemoval = true)
     private List<RecipeIngredient> ingredients = new ArrayList<>();
 
+    @OneToMany(
+            mappedBy = "recipe",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    @OrderBy("stepOrder ASC")
+    private List<RecipeStep> steps = new ArrayList<>();
+
     @Column
     private String originCountry;
 
@@ -83,6 +90,8 @@ public class Recipe {
     @Column(name = "image_path", nullable = false)
     @OrderColumn(name = "image_order")
     private List<String> additionalImages = new ArrayList<>();
+
+
 
     public Recipe() {
     }
@@ -255,5 +264,15 @@ public class Recipe {
 
     public void removeAdditionalImage(String imagePath) {
         additionalImages.remove(imagePath);
+    }
+
+    public List<RecipeStep> getSteps() {
+        return steps;
+    }
+
+    public void addStep(RecipeStep step) {
+        step.setStepOrder(steps.size() + 1);
+        steps.add(step);
+        step.setRecipe(this);
     }
 }

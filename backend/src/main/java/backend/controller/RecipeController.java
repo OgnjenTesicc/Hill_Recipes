@@ -123,4 +123,22 @@ public class RecipeController {
                 .contentType(MediaType.valueOf("video/mp4"))
                 .body(video);
     }
+
+    @GetMapping("/{id}/steps/{stepOrder}/images/{imageIndex}")
+    public ResponseEntity<Resource> getStepImage(
+            @PathVariable("id") Long id,
+            @PathVariable("stepOrder") int stepOrder,
+            @PathVariable("imageIndex") int imageIndex) {
+
+        Resource image = recipeService.getStepImage(
+                id, stepOrder, imageIndex);
+
+        MediaType contentType = image.getFilename().endsWith(".png")
+                ? MediaType.IMAGE_PNG
+                : MediaType.IMAGE_JPEG;
+
+        return ResponseEntity.ok()
+                .contentType(contentType)
+                .body(image);
+    }
 }

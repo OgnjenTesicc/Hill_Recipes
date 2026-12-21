@@ -40,6 +40,10 @@ import backend.repository.IngredientRepository;
 import backend.repository.RecipeRepository;
 import backend.repository.RecipeTypeRepository;
 import backend.repository.UserRepository;
+import backend.dto.RecipeStepRequest;
+import backend.entity.PreparationType;
+import backend.entity.RecipeStep;
+import backend.dto.RecipeStepResponse;
 
 @Service
 public class RecipeService {
@@ -134,6 +138,8 @@ public class RecipeService {
         validateMedia(
                 images, video, recipe.getVideoUrl());
 
+        validateRecipeSteps(request.getSteps());
+
         List<String> savedImages = new ArrayList<>();
         List<String> savedVideos = new ArrayList<>();
 
@@ -180,6 +186,11 @@ public class RecipeService {
 
             recipe.setVideoPath(videoPath);
         }
+
+        addRecipeSteps(
+                recipe,
+                request.getSteps(),
+                savedImages);
 
         Recipe savedRecipe = recipeRepository.save(recipe);
 
@@ -527,7 +538,8 @@ public class RecipeService {
                 recipe.getStory(),
                 getAdditionalImageUrls(recipe, baseUrl),
                 recipe.getVideoUrl(),
-                getUploadedVideoUrl(recipe, baseUrl)
+                getUploadedVideoUrl(recipe, baseUrl),
+                getStepResponses(recipe, baseUrl)
         );
     }
 
@@ -703,4 +715,184 @@ public class RecipeService {
                 recipe.getCreatedAt()
         );
     }
+
+    private void validateRecipeSteps(List<RecipeStepRequest> steps) {
+
+        if (steps == null || steps.isEmpty()) {
+            return;
+        }
+
+        for (RecipeStepRequest request : steps) {
+
+            if (request == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Korak pripreme nije ispravan.");
+            }
+
+            if (request.getTitle() == null
+                    || request.getTitle().isBlank()
+                    || request.getTitle().length() > 255) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Naslov koraka nije ispravan.");
+            }
+
+            if (request.getDescription() == null
+                    || request.getDescription().isBlank()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Opis koraka je obavezan.");
+            }
+
+            PreparationType type = request.getPreparationType();
+
+            if (type == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Tip pripreme je obavezan.");
+            }
+
+            Integer duration = request.getDuration();
+
+            boolean durationRequired =
+                    type != PreparationType.NO_HEAT
+                    && type != PreparationType.OTHER;
+
+            if (durationRequired && duration == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Trajanje je obavezno za izabrani tip pripreme.");
+            }
+
+            if (duration != null && duration <= 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Trajanje koraka mora biti veće od nule.");
+            }
+
+            if (request.getImages() != null) {
+                for (MultipartFile image : request.getImages()) {
+
+                    if (image == null || image.isEmpty()) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Fotografija koraka ne sme biti prazna.");
+                    }
+                }
+            }
+        }
+    }
+
+    private void addRecipeSteps(
+            Recipe recipe,
+            List<RecipeStepRequest> steps,
+            List<String> savedImages) {
+
+        if (steps == null || steps.isEmpty()) {
+            return;
+        }
+
+        for (RecipeStepRequest request : steps) {
+
+            RecipeStep step = new RecipeStep();
+
+            step.setTitle(request.getTitle().trim());
+            step.setDescription(request.getDescription().trim());
+            step.setPreparationType(request.getPreparationType());
+            step.setDuration(request.getDuration());
+
+            if (request.getImages() != null) {
+
+                for (MultipartFile image : request.getImages()) {
+
+                    String imagePath = recipeImageService.saveImage(image);
+
+                    savedImages.add(imagePath);
+
+                    step.addImage(imagePath);
+                }
+            }
+
+            recipe.addStep(step);
+        }
+    }
+
+
+    private List<RecipeStepResponse> getStepResponses(
+            Recipe recipe, String baseUrl) {
+
+        return recipe.getSteps().stream()
+                .sorted(Comparator.comparingInt(
+                        RecipeStep::getStepOrder))
+                .map(step -> new RecipeStepResponse(
+                        step.getId(),
+                        step.getStepOrder(),
+                        step.getTitle(),
+                        step.getDescription(),
+                        step.getPreparationType(),
+                        step.getDuration(),
+                        IntStream.range(0, step.getImages().size())
+                                .mapToObj(index ->
+                                        baseUrl + recipe.getId()
+                                                + "/steps/"
+                                                + step.getStepOrder()
+                                                + "/images/" + index)
+                                .toList()
+                ))
+                .toList();
+    }
+
+    private Resource loadStepImage(
+            Recipe recipe, int stepOrder, int imageIndex) {
+
+        RecipeStep step = recipe.getSteps().stream()
+                .filter(s -> s.getStepOrder() == stepOrder)
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Korak pripreme nije pronađen."));
+
+        if (imageIndex < 0
+                || imageIndex >= step.getImages().size()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Fotografija koraka nije pronađena.");
+        }
+
+        return recipeImageService.loadImage(
+                step.getImages().get(imageIndex));
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getStepImage(
+            Long id, int stepOrder, int imageIndex) {
+
+        Recipe recipe = recipeRepository
+                .findByIdAndRemovedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return loadStepImage(recipe, stepOrder, imageIndex);
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getStepImageForAdmin(
+            Long id, int stepOrder, int imageIndex,
+            String username) {
+
+        requireAdmin(username);
+
+        Recipe recipe = recipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recept nije pronađen."));
+
+        return loadStepImage(recipe, stepOrder, imageIndex);
+    }
+
 }

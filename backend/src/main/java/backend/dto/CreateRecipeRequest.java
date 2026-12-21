@@ -39,6 +39,10 @@ public class CreateRecipeRequest {
     @Valid
     private List<RecipeIngredientRequest> ingredients = new ArrayList<>();
 
+    @Valid
+    private List<@NotNull(message = "Korak pripreme nije ispravan.")
+            RecipeStepRequest> steps = new ArrayList<>();
+
     @Size(max = 255, message = "Država može imati najviše 255 karaktera.")
     private String originCountry;
 
@@ -152,5 +156,13 @@ public class CreateRecipeRequest {
 
     public void setVideoUrl(String videoUrl) {
         this.videoUrl = videoUrl;
+    }
+
+    public List<RecipeStepRequest> getSteps() {
+        return steps;
+    }
+
+    public void setSteps(List<RecipeStepRequest> steps) {
+        this.steps = steps;
     }
 }
