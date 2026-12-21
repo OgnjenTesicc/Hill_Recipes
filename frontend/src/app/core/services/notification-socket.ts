@@ -91,7 +91,7 @@ export class NotificationSocketService {
 
   // The short message has the button "Otvori" when the notification has a page.
   private showSnackBar(notification: AppNotification): void {
-    const target = notificationTarget(notification.type, this.auth.isAdmin());
+    const target = notificationTarget(notification.type, this.auth.isAdmin(), notification.targetId);
     const ref = this.snackBar.open(notification.message, target ? 'Otvori' : 'OK', {
       duration: SNACKBAR_DURATION_MS,
     });

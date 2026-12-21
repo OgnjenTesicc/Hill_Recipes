@@ -38,12 +38,18 @@ public class NotificationService {
     }
 
     public Notification send(User recipient, NotificationType type, String message) {
+        return send(recipient, type, message, null);
+    }
+
+    /** targetId is the id of the report or the proposal the notification is about. */
+    public Notification send(User recipient, NotificationType type, String message, Long targetId) {
         Notification notification = new Notification();
         notification.setRecipient(recipient);
         notification.setType(type);
         notification.setMessage(message);
         notification.setCreatedAt(LocalDateTime.now());
         notification.setRead(false);
+        notification.setTargetId(targetId);
 
         Notification saved = notificationRepository.save(notification);
 

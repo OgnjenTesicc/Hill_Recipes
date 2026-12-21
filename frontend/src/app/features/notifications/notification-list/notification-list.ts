@@ -59,7 +59,7 @@ export class NotificationList implements OnInit {
 
   // The page the notification leads to, or null when it has none.
   target(notification: AppNotification): string | null {
-    return notificationTarget(notification.type, this.auth.isAdmin());
+    return notificationTarget(notification.type, this.auth.isAdmin(), notification.targetId);
   }
 
   // Opens the page of the notification. An unread notification is marked as read

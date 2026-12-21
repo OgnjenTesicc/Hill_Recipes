@@ -43,6 +43,8 @@ export class ProposalList {
   readonly proposals = signal<AdminCategoryProposal[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+  // Shown when the proposal from a notification is not among the new ones any more.
+  readonly notice = signal('');
 
   readonly selected = signal<AdminCategoryProposal | null>(null);
   readonly decision = signal<Decision>('accept');
@@ -75,19 +77,25 @@ export class ProposalList {
           this.processed.set(processed);
           this.loading.set(true);
           this.error.set('');
+          this.notice.set('');
           this.closeDecision();
+          // The proposal a notification points to (?proposal=id).
+          const wanted = Number(params.get('proposal'));
 
           return this.load().pipe(
-            map(proposals => ({ proposals, failed: false })),
-            catchError(() => of({ proposals: [] as AdminCategoryProposal[], failed: true })),
+            map(proposals => ({ proposals, failed: false, wanted })),
+            catchError(() => of({ proposals: [] as AdminCategoryProposal[], failed: true, wanted })),
           );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe(({ proposals, failed }) => {
+      .subscribe(({ proposals, failed, wanted }) => {
         this.proposals.set(proposals);
         this.error.set(failed ? 'Predloge trenutno nije moguće učitati. Pokušajte ponovo.' : '');
         this.loading.set(false);
+        if (!failed && !this.processed() && Number.isSafeInteger(wanted) && wanted > 0) {
+          this.showWanted(proposals, wanted);
+        }
       });
 
     // A new proposal or a decision arrives as a notification: the list is updated
@@ -181,6 +189,16 @@ export class ProposalList {
         return `Odbijate predlog. Razlog koji će korisnik videti: ${this.reason.value.trim()}`;
       default:
         return `Umesto nove kategorije „${proposal.proposedName}“ korisniku predlažete postojeću kategoriju „${this.categoryName()}“.`;
+    }
+  }
+
+  // Opens the decision for the proposal of the notification, or explains why it cannot be opened.
+  private showWanted(proposals: AdminCategoryProposal[], id: number): void {
+    const found = proposals.find(proposal => proposal.id === id);
+    if (found) {
+      this.open(found);
+    } else {
+      this.notice.set('Predlog iz obaveštenja više nije među novim predlozima. Verovatno je već obrađen.');
     }
   }
 

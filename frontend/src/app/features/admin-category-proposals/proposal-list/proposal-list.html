@@ -18,6 +18,10 @@
     >
   </nav>
 
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
   @if (loading()) {
     <p class="status-message">Učitavanje predloga...</p>
   } @else if (error()) {

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, NavigationEnd, ParamMap, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 
 import { CategoryProposals } from './category-proposals';
@@ -18,7 +18,7 @@ describe('CategoryProposals', () => {
   const snackBar = { open: vi.fn() };
   let received: Subject<AppNotification>;
   let routerEvents: Subject<NavigationEnd>;
-  let routeSnapshot: { fragment: string | null };
+  let routeSnapshot: { fragment: string | null; queryParamMap: ParamMap };
 
   const proposal = (id: number, name: string): CategoryProposal => ({
     id,
@@ -29,13 +29,17 @@ describe('CategoryProposals', () => {
     createdAt: '2026-12-15T10:00:00',
   });
 
-  const setup = async (proposals: CategoryProposal[] | Error = [], fragmentOnStart: string | null = null) => {
+  const setup = async (
+    proposals: CategoryProposal[] | Error = [],
+    fragmentOnStart: string | null = null,
+    query: Record<string, string> = {},
+  ) => {
     proposalService.getMyProposals.mockReset();
     proposalService.createProposal.mockReset();
     snackBar.open.mockReset();
     received = new Subject<AppNotification>();
     routerEvents = new Subject<NavigationEnd>();
-    routeSnapshot = { fragment: fragmentOnStart };
+    routeSnapshot = { fragment: fragmentOnStart, queryParamMap: convertToParamMap(query) };
     proposalService.getMyProposals.mockReturnValue(
       proposals instanceof Error ? throwError(() => proposals) : of(proposals),
     );
@@ -197,5 +201,20 @@ describe('CategoryProposals', () => {
     await new Promise(resolve => setTimeout(resolve));
 
     expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('marks the row of the proposal from the notification', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    await setup([proposal(1, 'Žitarice'), proposal(2, 'Začini')], 'moji-predlozi', { proposal: '2' });
+
+    const marked = root().querySelectorAll('tr.highlighted');
+    expect(marked.length).toBe(1);
+    expect(marked[0].textContent).toContain('Začini');
+  });
+
+  it('marks no row without the proposal in the address', async () => {
+    await setup([proposal(1, 'Žitarice')]);
+
+    expect(root().querySelectorAll('tr.highlighted').length).toBe(0);
   });
 });

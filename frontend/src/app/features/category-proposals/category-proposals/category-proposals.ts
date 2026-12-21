@@ -60,6 +60,8 @@ export class CategoryProposals implements OnInit {
   readonly loading = signal(true);
   readonly loadError = signal('');
   readonly sending = signal(false);
+  // The proposal a notification points to (?proposal=id); its row is marked in the table.
+  readonly highlightedId = signal<number | null>(null);
   readonly sendError = signal('');
 
   readonly statusLabel = categoryProposalStatusLabel;
@@ -81,6 +83,7 @@ export class CategoryProposals implements OnInit {
   });
 
   ngOnInit(): void {
+    this.readHighlight();
     // A notification about a decision leads to the table below the form. The page
     // moves down only when the table is loaded, otherwise it is not tall enough yet.
     // This listener is for a user who is already on the page; a user who arrives from
@@ -91,6 +94,7 @@ export class CategoryProposals implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
+        this.readHighlight();
         if (!this.loading()) {
           this.scrollIfRequested();
         }
@@ -127,11 +131,17 @@ export class CategoryProposals implements OnInit {
     if (this.route.snapshot.fragment !== 'moji-predlozi') {
       return;
     }
-    setTimeout(() =>
-      this.host.nativeElement
-        .querySelector('#moji-predlozi')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    );
+    setTimeout(() => {
+      // The marked row is shown in the middle of the screen, with its neighbours around it.
+      const row = this.host.nativeElement.querySelector('tr.highlighted');
+      const target = row ?? this.host.nativeElement.querySelector('#moji-predlozi');
+      target?.scrollIntoView({ behavior: 'smooth', block: row ? 'center' : 'start' });
+    });
+  }
+
+  private readHighlight(): void {
+    const id = Number(this.route.snapshot.queryParamMap.get('proposal'));
+    this.highlightedId.set(Number.isSafeInteger(id) && id > 0 ? id : null);
   }
 
   // The message under a field, or an empty text while the field is valid or untouched.

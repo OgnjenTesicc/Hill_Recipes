@@ -72,6 +72,38 @@ public class NotificationServiceTest {
     }
 
     @Test
+    public void sendWithTargetKeepsTheIdOfTheContent() {
+        User user = new User();
+        user.setUsername("marko");
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(call -> {
+            Notification notification = call.getArgument(0);
+            notification.setId(7L);
+            return notification;
+        });
+
+        Notification saved = notificationService.send(user, NotificationType.REPORT, "Prijava", 12L);
+
+        assertEquals(Long.valueOf(12L), saved.getTargetId());
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(sessions).send(eq("marko"), json.capture());
+        assertTrue(json.getValue().contains("\"targetId\":12"));
+    }
+
+    @Test
+    public void sendWithoutTargetHasNoTargetInMessage() {
+        User user = new User();
+        user.setUsername("marko");
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(call -> call.getArgument(0));
+
+        Notification saved = notificationService.send(user, NotificationType.GENERAL, "Zdravo");
+
+        assertTrue(saved.getTargetId() == null);
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(sessions).send(eq("marko"), json.capture());
+        assertTrue(json.getValue().contains("\"targetId\":null"));
+    }
+
+    @Test
     public void sendInsideTransactionPushesOnlyAfterCommit() {
         User user = new User();
         user.setUsername("marko");

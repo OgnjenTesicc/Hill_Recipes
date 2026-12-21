@@ -107,6 +107,6 @@ public class AdminCategoryProposalService {
     }
 
     private void notifyProposer(CategoryProposal proposal, String message) {
-        notificationService.send(proposal.getProposer(), NotificationType.CATEGORY_PROPOSAL, message);
+        notificationService.send(proposal.getProposer(), NotificationType.CATEGORY_PROPOSAL, message, proposal.getId());
     }
 }

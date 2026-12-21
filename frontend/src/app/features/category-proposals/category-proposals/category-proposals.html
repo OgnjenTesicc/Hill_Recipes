@@ -73,7 +73,7 @@
           </thead>
           <tbody>
             @for (proposal of proposals(); track proposal.id) {
-              <tr>
+              <tr [class.highlighted]="proposal.id === highlightedId()">
                 <td class="proposal-name">{{ proposal.proposedName }}</td>
                 <td class="element">{{ proposal.element }}</td>
                 <td class="date">{{ proposal.createdAt | date: 'dd.MM.yyyy.' }}</td>
