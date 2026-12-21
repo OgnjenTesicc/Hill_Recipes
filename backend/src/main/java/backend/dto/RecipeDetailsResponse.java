@@ -24,6 +24,7 @@ public record RecipeDetailsResponse(
         String story,
         List<String> additionalImageUrls,
         String videoUrl,
-        String uploadedVideoUrl
+        String uploadedVideoUrl,
+        List<RecipeStepResponse> steps
 ) {
 }
