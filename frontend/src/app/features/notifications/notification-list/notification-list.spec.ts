@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 
 import { NotificationList } from './notification-list';
+import { AuthService } from '../../../core/services/auth';
 import { NotificationService } from '../../../core/services/notification';
 import { NotificationSocketService } from '../../../core/services/notification-socket';
 import { AppNotification } from '../../../shared/models/notification';
@@ -12,6 +14,8 @@ describe('NotificationList', () => {
 
   const notificationService = { getNotifications: vi.fn(), setRead: vi.fn() };
   const snackBar = { open: vi.fn() };
+  const auth = { isAdmin: vi.fn() };
+  const router = { navigateByUrl: vi.fn() };
   const received = new Subject<AppNotification>();
 
   const notification = (id: number, message: string, read: boolean): AppNotification => ({
@@ -22,10 +26,12 @@ describe('NotificationList', () => {
     read,
   });
 
-  const setup = async (result: AppNotification[] | Error) => {
+  const setup = async (result: AppNotification[] | Error, admin = false) => {
     notificationService.getNotifications.mockReset();
     notificationService.setRead.mockReset();
     snackBar.open.mockReset();
+    auth.isAdmin.mockReset().mockReturnValue(admin);
+    router.navigateByUrl.mockReset();
     notificationService.getNotifications.mockReturnValue(
       result instanceof Error ? throwError(() => result) : of(result),
     );
@@ -36,6 +42,8 @@ describe('NotificationList', () => {
         { provide: NotificationService, useValue: notificationService },
         { provide: NotificationSocketService, useValue: { received } },
         { provide: MatSnackBar, useValue: snackBar },
+        { provide: AuthService, useValue: auth },
+        { provide: Router, useValue: router },
       ],
     }).compileComponents();
 
@@ -143,5 +151,42 @@ describe('NotificationList', () => {
       'Status obaveštenja nije moguće promeniti. Pokušajte ponovo.',
     );
     expect(buttons()[0].disabled).toBe(false);
+  });
+
+  const link = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.message-link');
+
+  it('opens the page of an unread notification and marks it as read', async () => {
+    await setup([notification(1, 'Prijava je prihvaćena', false)]);
+    notificationService.setRead.mockReturnValue(of({ ...notification(1, 'Prijava je prihvaćena', true) }));
+
+    link()!.click();
+
+    expect(notificationService.setRead).toHaveBeenCalledWith(1, true);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/reports', { onSameUrlNavigation: 'reload' });
+  });
+
+  it('opens the administrator page for an administrator', async () => {
+    await setup([notification(1, 'Nova prijava', true)], true);
+
+    link()!.click();
+
+    expect(notificationService.setRead).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/admin/reports', { onSameUrlNavigation: 'reload' });
+  });
+
+  it('opens the page also when marking as read fails', async () => {
+    await setup([notification(1, 'Prijava', false)]);
+    notificationService.setRead.mockReturnValue(throwError(() => new Error('fail')));
+
+    link()!.click();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/reports', { onSameUrlNavigation: 'reload' });
+  });
+
+  it('does not make a general notification a link', async () => {
+    await setup([{ ...notification(1, 'Opšta poruka', false), type: 'GENERAL' }]);
+
+    expect(link()).toBeNull();
+    expect(text()).toContain('Opšta poruka');
   });
 });

@@ -114,14 +114,20 @@ public class CategoryProposalServiceTest {
         when(userRepository.findByUsername("marko")).thenReturn(Optional.of(marko));
         when(categoryRepository.existsByNameIgnoreCase("Žitarice")).thenReturn(false);
         when(userRepository.findAll()).thenReturn(List.of(marko, admin, secondAdmin, inactiveAdmin));
-        when(proposalRepository.save(any(CategoryProposal.class))).thenAnswer(call -> call.getArgument(0));
+        when(proposalRepository.save(any(CategoryProposal.class))).thenAnswer(call -> {
+            CategoryProposal saved = call.getArgument(0);
+            saved.setId(9L);
+            return saved;
+        });
 
         proposalService.create("marko", request("Kinoa", "Žitarice", null));
 
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
-        verify(notificationService).send(eq(admin), eq(NotificationType.CATEGORY_PROPOSAL), message.capture());
-        verify(notificationService).send(eq(secondAdmin), eq(NotificationType.CATEGORY_PROPOSAL), any(String.class));
-        verify(notificationService, times(2)).send(any(User.class), any(NotificationType.class), any(String.class));
+        verify(notificationService).send(eq(admin), eq(NotificationType.CATEGORY_PROPOSAL), message.capture(),
+                eq(9L));
+        verify(notificationService).send(eq(secondAdmin), eq(NotificationType.CATEGORY_PROPOSAL), any(String.class),
+                eq(9L));
+        verify(notificationService, times(2)).send(any(User.class), any(NotificationType.class), any(String.class), any());
         assertEquals("Korisnik marko je predložio novu kategoriju namirnica: „Žitarice“.", message.getValue());
     }
 
@@ -136,7 +142,7 @@ public class CategoryProposalServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
         verify(proposalRepository, never()).save(any(CategoryProposal.class));
-        verify(notificationService, never()).send(any(User.class), any(NotificationType.class), any(String.class));
+        verify(notificationService, never()).send(any(User.class), any(NotificationType.class), any(String.class), any());
     }
 
     @Test
@@ -149,7 +155,7 @@ public class CategoryProposalServiceTest {
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
         verify(proposalRepository, never()).save(any(CategoryProposal.class));
-        verify(notificationService, never()).send(any(User.class), any(NotificationType.class), any(String.class));
+        verify(notificationService, never()).send(any(User.class), any(NotificationType.class), any(String.class), any());
     }
 
     @Test

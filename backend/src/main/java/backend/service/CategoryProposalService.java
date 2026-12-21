@@ -81,7 +81,8 @@ public class CategoryProposalService {
         userRepository.findAll().stream()
                 .filter(User::isActive)
                 .filter(CategoryProposalService::isAdministrator)
-                .forEach(admin -> notificationService.send(admin, NotificationType.CATEGORY_PROPOSAL, message));
+                .forEach(admin -> notificationService.send(admin, NotificationType.CATEGORY_PROPOSAL, message,
+                        proposal.getId()));
     }
 
     private static boolean isAdministrator(User user) {

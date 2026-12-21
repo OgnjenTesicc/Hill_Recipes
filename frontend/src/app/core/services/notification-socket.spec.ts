@@ -1,9 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { NotificationSocketService, WS_URL } from './notification-socket';
+import { API_URL } from '../api';
 
 class FakeSocket {
   static instances: FakeSocket[] = [];
@@ -34,10 +37,11 @@ describe('NotificationSocketService', () => {
     localStorage.clear();
     FakeSocket.instances = [];
     vi.stubGlobal('WebSocket', FakeSocket);
-    snackBar = { open: vi.fn() };
+    snackBar = { open: vi.fn(() => ({ onAction: () => of(undefined) })) };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         { provide: MatSnackBar, useValue: snackBar },
       ],
@@ -119,5 +123,22 @@ describe('NotificationSocketService', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('offers to open the page of a notification and marks it as read', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const httpMock = TestBed.inject(HttpTestingController);
+    login();
+    service.sync();
+
+    FakeSocket.instances[0].onmessage?.({
+      data: JSON.stringify({ id: 2, type: 'REPORT', message: 'Prijava', createdAt: '', read: false }),
+    });
+
+    expect(snackBar.open).toHaveBeenCalledWith('Prijava', 'Otvori', expect.any(Object));
+    const req = httpMock.expectOne(`${API_URL}/notifications/2/read`);
+    expect(req.request.body).toEqual({ read: true });
+    req.flush({});
+    expect(navigate).toHaveBeenCalledWith('/reports', { onSameUrlNavigation: 'reload' });
   });
 });

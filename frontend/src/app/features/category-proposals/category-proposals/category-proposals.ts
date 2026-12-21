@@ -1,8 +1,9 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { catchError, EMPTY, filter, switchMap } from 'rxjs';
 
 import { CategoryProposalService } from '../../../core/services/category-proposal';
@@ -50,12 +51,17 @@ export class CategoryProposals implements OnInit {
   private proposalService = inject(CategoryProposalService);
   private snackBar = inject(MatSnackBar);
   private socket = inject(NotificationSocketService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyRef = inject(DestroyRef);
 
   readonly proposals = signal<CategoryProposal[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal('');
   readonly sending = signal(false);
+  // The proposal a notification points to (?proposal=id); its row is marked in the table.
+  readonly highlightedId = signal<number | null>(null);
   readonly sendError = signal('');
 
   readonly statusLabel = categoryProposalStatusLabel;
@@ -77,6 +83,23 @@ export class CategoryProposals implements OnInit {
   });
 
   ngOnInit(): void {
+    this.readHighlight();
+    // A notification about a decision leads to the table below the form. The page
+    // moves down only when the table is loaded, otherwise it is not tall enough yet.
+    // This listener is for a user who is already on the page; a user who arrives from
+    // another page is handled when the table has been loaded.
+    this.router.events
+      .pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.readHighlight();
+        if (!this.loading()) {
+          this.scrollIfRequested();
+        }
+      });
+
     this.proposalService
       .getMyProposals()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -84,10 +107,12 @@ export class CategoryProposals implements OnInit {
         next: proposals => {
           this.proposals.set(proposals);
           this.loading.set(false);
+          this.scrollIfRequested();
         },
         error: () => {
           this.loadError.set('Predloge trenutno nije moguće učitati. Pokušajte ponovo.');
           this.loading.set(false);
+          this.scrollIfRequested();
         },
       });
 
@@ -99,6 +124,24 @@ export class CategoryProposals implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(proposals => this.proposals.set(proposals));
+  }
+
+  // The timeout lets the table be drawn before the page moves.
+  private scrollIfRequested(): void {
+    if (this.route.snapshot.fragment !== 'moji-predlozi') {
+      return;
+    }
+    setTimeout(() => {
+      // The marked row is shown in the middle of the screen, with its neighbours around it.
+      const row = this.host.nativeElement.querySelector('tr.highlighted');
+      const target = row ?? this.host.nativeElement.querySelector('#moji-predlozi');
+      target?.scrollIntoView({ behavior: 'smooth', block: row ? 'center' : 'start' });
+    });
+  }
+
+  private readHighlight(): void {
+    const id = Number(this.route.snapshot.queryParamMap.get('proposal'));
+    this.highlightedId.set(Number.isSafeInteger(id) && id > 0 ? id : null);
   }
 
   // The message under a field, or an empty text while the field is valid or untouched.

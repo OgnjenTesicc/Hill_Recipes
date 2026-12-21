@@ -11,6 +11,8 @@ export interface AppNotification {
   message: string;
   createdAt: string;
   read: boolean;
+  // Id of the report or the proposal the notification is about, when there is one.
+  targetId?: number | null;
 }
 
 export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {

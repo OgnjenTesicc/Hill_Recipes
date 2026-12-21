@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 import backend.entity.Notification;
 
 /** The notification as it is sent to the client over the WebSocket connection. */
-public record NotificationMessage(Long id, String type, String message, LocalDateTime createdAt, boolean read) {
+public record NotificationMessage(Long id, String type, String message, LocalDateTime createdAt, boolean read,
+        Long targetId) {
 
     public static NotificationMessage from(Notification notification) {
         return new NotificationMessage(
@@ -13,7 +14,8 @@ public record NotificationMessage(Long id, String type, String message, LocalDat
                 notification.getType().name(),
                 notification.getMessage(),
                 notification.getCreatedAt(),
-                notification.isRead());
+                notification.isRead(),
+                notification.getTargetId());
     }
 
     public String toJson() {
@@ -21,7 +23,8 @@ public record NotificationMessage(Long id, String type, String message, LocalDat
                 + ",\"type\":\"" + escape(type) + "\""
                 + ",\"message\":\"" + escape(message) + "\""
                 + ",\"createdAt\":\"" + createdAt + "\""
-                + ",\"read\":" + read + "}";
+                + ",\"read\":" + read
+                + ",\"targetId\":" + targetId + "}";
     }
 
     static String escape(String value) {

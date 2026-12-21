@@ -81,7 +81,7 @@ public class AdminCategoryProposalServiceTest {
         assertEquals(CategoryProposalStatus.APPROVED, result.status());
         assertNotNull(result.decidedAt());
         verify(notificationService).send(eq(proposal.getProposer()), eq(NotificationType.CATEGORY_PROPOSAL),
-                eq("Vaš predlog nove kategorije „Biljni proteini“ je prihvaćen."));
+                eq("Vaš predlog nove kategorije „Biljni proteini“ je prihvaćen."), eq(proposal.getId()));
     }
 
     @Test
@@ -96,7 +96,7 @@ public class AdminCategoryProposalServiceTest {
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         assertEquals(CategoryProposalStatus.PENDING, proposal.getStatus());
         verify(proposalRepository, never()).save(any());
-        verify(notificationService, never()).send(any(User.class), any(), any());
+        verify(notificationService, never()).send(any(User.class), any(), any(), any());
     }
 
     @Test
@@ -110,7 +110,7 @@ public class AdminCategoryProposalServiceTest {
         assertEquals("Već postoji slična kategorija", result.decisionNote());
         verify(categoryService, never()).create(any());
         verify(notificationService).send(eq(proposal.getProposer()), eq(NotificationType.CATEGORY_PROPOSAL),
-                eq("Vaš predlog nove kategorije „Biljni proteini“ je odbijen. Razlog: Već postoji slična kategorija"));
+                eq("Vaš predlog nove kategorije „Biljni proteini“ je odbijen. Razlog: Već postoji slična kategorija"), eq(proposal.getId()));
     }
 
     @Test
@@ -127,7 +127,7 @@ public class AdminCategoryProposalServiceTest {
         assertEquals("Tofu ide u mahunarke", result.decisionNote());
         verify(notificationService).send(eq(proposal.getProposer()), eq(NotificationType.CATEGORY_PROPOSAL),
                 eq("Umesto nove kategorije „Biljni proteini“ administrator vam predlaže postojeću kategoriju „Mahunarke“."
-                        + " Napomena: Tofu ide u mahunarke"));
+                        + " Napomena: Tofu ide u mahunarke"), eq(proposal.getId()));
     }
 
     @Test
@@ -140,7 +140,7 @@ public class AdminCategoryProposalServiceTest {
 
         assertNull(result.decisionNote());
         verify(notificationService).send(eq(proposal.getProposer()), eq(NotificationType.CATEGORY_PROPOSAL),
-                eq("Umesto nove kategorije „Biljni proteini“ administrator vam predlaže postojeću kategoriju „Mahunarke“."));
+                eq("Umesto nove kategorije „Biljni proteini“ administrator vam predlaže postojeću kategoriju „Mahunarke“."), eq(proposal.getId()));
     }
 
     @Test
@@ -154,7 +154,7 @@ public class AdminCategoryProposalServiceTest {
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
         assertEquals(CategoryProposalStatus.PENDING, proposal.getStatus());
-        verify(notificationService, never()).send(any(User.class), any(), any());
+        verify(notificationService, never()).send(any(User.class), any(), any(), any());
     }
 
     @Test
@@ -170,7 +170,7 @@ public class AdminCategoryProposalServiceTest {
                 assertThrows(ResponseStatusException.class, () -> service.suggestCategory(4L, 1L, null))
                         .getStatusCode());
         verify(categoryService, never()).create(any());
-        verify(notificationService, never()).send(any(User.class), any(), any());
+        verify(notificationService, never()).send(any(User.class), any(), any(), any());
     }
 
     @Test

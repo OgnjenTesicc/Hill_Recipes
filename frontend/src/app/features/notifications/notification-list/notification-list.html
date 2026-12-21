@@ -18,7 +18,13 @@
               <span class="chip">{{ typeLabels[notification.type] }}</span>
               <span class="date">{{ notification.createdAt | date: 'dd.MM.yyyy. HH:mm' }}</span>
             </div>
-            <p class="message">{{ notification.message }}</p>
+            @if (target(notification); as link) {
+              <button type="button" class="message message-link" (click)="open(notification, link)">
+                {{ notification.message }}
+              </button>
+            } @else {
+              <p class="message">{{ notification.message }}</p>
+            }
           </div>
           <div class="side">
             <span class="state">{{ notification.read ? 'Pročitano' : 'Nepročitano' }}</span>

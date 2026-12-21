@@ -38,7 +38,19 @@ public class Notification {
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
 
+    // Id of the report or the proposal the notification is about; null when there is none.
+    @Column(name = "target_id")
+    private Long targetId;
+
     public Notification() {
+    }
+
+    public Long getTargetId() {
+        return targetId;
+    }
+
+    public void setTargetId(Long targetId) {
+        this.targetId = targetId;
     }
 
     public Long getId() {

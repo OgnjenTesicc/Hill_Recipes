@@ -105,6 +105,22 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.message-link {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.message-link:hover {
+  color: var(--app-primary);
+  text-decoration: underline;
+}
+
 .unread .message {
   font-weight: 800;
 }

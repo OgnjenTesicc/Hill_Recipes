@@ -185,4 +185,18 @@ describe('ProposalList', () => {
     await fixture.whenStable();
     expect(text()).toContain('Nova kategorija');
   });
+
+  it('opens the decision for the proposal of the notification', async () => {
+    await setup({ proposal: '2' });
+
+    expect(component.selected()?.id).toBe(2);
+    expect(text()).toContain('Odluka o predlogu „Začini“');
+  });
+
+  it('explains when the proposal of the notification is not among the new ones', async () => {
+    await setup({ proposal: '99' });
+
+    expect(component.selected()).toBeNull();
+    expect(text()).toContain('Predlog iz obaveštenja više nije među novim predlozima.');
+  });
 });

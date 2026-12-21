@@ -203,3 +203,15 @@ tr:last-child td {
   display: block;
   overflow-wrap: anywhere;
 }
+
+#moji-predlozi {
+  scroll-margin-top: 16px;
+}
+
+tr.highlighted td {
+  background: #fbf1e4;
+}
+
+tr.highlighted td:first-child {
+  box-shadow: inset 4px 0 0 var(--app-primary);
+}
