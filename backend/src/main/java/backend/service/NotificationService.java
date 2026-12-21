@@ -6,6 +6,8 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.NotificationMessage;
@@ -45,7 +47,21 @@ public class NotificationService {
 
         Notification saved = notificationRepository.save(notification);
 
-        sessions.send(recipient.getUsername(), NotificationMessage.from(saved).toJson());
+        String username = recipient.getUsername();
+        String json = NotificationMessage.from(saved).toJson();
+
+        // Inside a transaction the message goes out after the commit. Otherwise the page
+        // asks for the number or the list at once and does not find the new data yet.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    sessions.send(username, json);
+                }
+            });
+        } else {
+            sessions.send(username, json);
+        }
 
         return saved;
     }

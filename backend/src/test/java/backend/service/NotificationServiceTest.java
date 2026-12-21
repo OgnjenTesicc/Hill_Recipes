@@ -21,6 +21,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.NotificationMessage;
@@ -67,6 +69,31 @@ public class NotificationServiceTest {
         verify(sessions).send(eq("marko"), json.capture());
         assertTrue(json.getValue().contains("\"message\":\"Zdravo\""));
         assertTrue(json.getValue().contains("\"id\":5"));
+    }
+
+    @Test
+    public void sendInsideTransactionPushesOnlyAfterCommit() {
+        User user = new User();
+        user.setUsername("marko");
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(call -> {
+            Notification notification = call.getArgument(0);
+            notification.setId(6L);
+            return notification;
+        });
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            notificationService.send(user, NotificationType.GENERAL, "Zdravo");
+
+            verify(sessions, never()).send(any(), any());
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+
+            verify(sessions).send(eq("marko"), any());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     @Test

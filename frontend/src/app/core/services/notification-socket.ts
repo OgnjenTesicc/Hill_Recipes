@@ -1,10 +1,13 @@
 import { inject, Service } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, Subject } from 'rxjs';
+import { catchError, filter, of, Subject } from 'rxjs';
 
+import { API_URL } from '../api';
 import { AuthService } from './auth';
+import { notificationTarget } from './notification-target';
 import { AppNotification } from '../../shared/models/notification';
 
 export const WS_URL = 'ws://localhost:8080/ws/notifications';
@@ -17,6 +20,7 @@ export class NotificationSocketService {
   private auth = inject(AuthService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
+  private http = inject(HttpClient);
 
   // Every notification that arrives, for the pages that show or count them.
   readonly received = new Subject<AppNotification>();
@@ -77,12 +81,31 @@ export class NotificationSocketService {
     try {
       const notification = JSON.parse(data) as AppNotification;
       if (typeof notification.message === 'string' && notification.message !== '') {
-        this.snackBar.open(notification.message, 'OK', { duration: SNACKBAR_DURATION_MS });
+        this.showSnackBar(notification);
         this.received.next(notification);
       }
     } catch {
       // ignore messages that are not valid JSON
     }
+  }
+
+  // The short message has the button "Otvori" when the notification has a page.
+  private showSnackBar(notification: AppNotification): void {
+    const target = notificationTarget(notification.type, this.auth.isAdmin());
+    const ref = this.snackBar.open(notification.message, target ? 'Otvori' : 'OK', {
+      duration: SNACKBAR_DURATION_MS,
+    });
+    if (target) {
+      ref.onAction().subscribe(() => this.open(notification, target));
+    }
+  }
+
+  // Marks the notification as read and opens its page, also when marking fails.
+  private open(notification: AppNotification, target: string): void {
+    this.http
+      .put(`${API_URL}/notifications/${notification.id}/read`, { read: true })
+      .pipe(catchError(() => of(null)))
+      .subscribe(() => void this.router.navigateByUrl(target, { onSameUrlNavigation: 'reload' }));
   }
 
   private handleClose(closed: WebSocket): void {

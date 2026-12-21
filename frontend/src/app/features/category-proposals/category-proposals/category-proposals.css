@@ -203,3 +203,7 @@ tr:last-child td {
   display: block;
   overflow-wrap: anywhere;
 }
+
+#moji-predlozi {
+  scroll-margin-top: 16px;
+}

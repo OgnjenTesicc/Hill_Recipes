@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 
 import { CategoryProposals } from './category-proposals';
@@ -16,6 +17,8 @@ describe('CategoryProposals', () => {
   const proposalService = { getMyProposals: vi.fn(), createProposal: vi.fn() };
   const snackBar = { open: vi.fn() };
   let received: Subject<AppNotification>;
+  let routerEvents: Subject<NavigationEnd>;
+  let routeSnapshot: { fragment: string | null };
 
   const proposal = (id: number, name: string): CategoryProposal => ({
     id,
@@ -26,11 +29,13 @@ describe('CategoryProposals', () => {
     createdAt: '2026-12-15T10:00:00',
   });
 
-  const setup = async (proposals: CategoryProposal[] | Error = []) => {
+  const setup = async (proposals: CategoryProposal[] | Error = [], fragmentOnStart: string | null = null) => {
     proposalService.getMyProposals.mockReset();
     proposalService.createProposal.mockReset();
     snackBar.open.mockReset();
     received = new Subject<AppNotification>();
+    routerEvents = new Subject<NavigationEnd>();
+    routeSnapshot = { fragment: fragmentOnStart };
     proposalService.getMyProposals.mockReturnValue(
       proposals instanceof Error ? throwError(() => proposals) : of(proposals),
     );
@@ -42,6 +47,8 @@ describe('CategoryProposals', () => {
         { provide: CategoryProposalService, useValue: proposalService },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: NotificationSocketService, useValue: { received } },
+        { provide: ActivatedRoute, useValue: { snapshot: routeSnapshot } },
+        { provide: Router, useValue: { events: routerEvents } },
       ],
     }).compileComponents();
 
@@ -158,5 +165,37 @@ describe('CategoryProposals', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Već postoji');
+  });
+
+  it('moves down to the table when the address points to it', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await setup([proposal(1, 'Žitarice')]);
+
+    routeSnapshot.fragment = 'moji-predlozi';
+    routerEvents.next(new NavigationEnd(1, '/category-proposals', '/category-proposals'));
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it('moves down to the table after loading when the user comes from another page', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await setup([proposal(1, 'Žitarice')], 'moji-predlozi');
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it('does not move down without the fragment of the table', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await setup([proposal(1, 'Žitarice')]);
+
+    routerEvents.next(new NavigationEnd(1, '/category-proposals', '/category-proposals'));
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(scroll).not.toHaveBeenCalled();
   });
 });

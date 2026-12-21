@@ -1,8 +1,9 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { catchError, EMPTY, filter, switchMap } from 'rxjs';
 
 import { CategoryProposalService } from '../../../core/services/category-proposal';
@@ -50,6 +51,9 @@ export class CategoryProposals implements OnInit {
   private proposalService = inject(CategoryProposalService);
   private snackBar = inject(MatSnackBar);
   private socket = inject(NotificationSocketService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyRef = inject(DestroyRef);
 
   readonly proposals = signal<CategoryProposal[]>([]);
@@ -77,6 +81,21 @@ export class CategoryProposals implements OnInit {
   });
 
   ngOnInit(): void {
+    // A notification about a decision leads to the table below the form. The page
+    // moves down only when the table is loaded, otherwise it is not tall enough yet.
+    // This listener is for a user who is already on the page; a user who arrives from
+    // another page is handled when the table has been loaded.
+    this.router.events
+      .pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        if (!this.loading()) {
+          this.scrollIfRequested();
+        }
+      });
+
     this.proposalService
       .getMyProposals()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -84,10 +103,12 @@ export class CategoryProposals implements OnInit {
         next: proposals => {
           this.proposals.set(proposals);
           this.loading.set(false);
+          this.scrollIfRequested();
         },
         error: () => {
           this.loadError.set('Predloge trenutno nije moguće učitati. Pokušajte ponovo.');
           this.loading.set(false);
+          this.scrollIfRequested();
         },
       });
 
@@ -99,6 +120,18 @@ export class CategoryProposals implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(proposals => this.proposals.set(proposals));
+  }
+
+  // The timeout lets the table be drawn before the page moves.
+  private scrollIfRequested(): void {
+    if (this.route.snapshot.fragment !== 'moji-predlozi') {
+      return;
+    }
+    setTimeout(() =>
+      this.host.nativeElement
+        .querySelector('#moji-predlozi')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
   }
 
   // The message under a field, or an empty text while the field is valid or untouched.

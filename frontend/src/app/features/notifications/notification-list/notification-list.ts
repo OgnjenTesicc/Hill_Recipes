@@ -1,8 +1,11 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 
+import { AuthService } from '../../../core/services/auth';
 import { NotificationService } from '../../../core/services/notification';
+import { notificationTarget } from '../../../core/services/notification-target';
 import { NotificationSocketService } from '../../../core/services/notification-socket';
 import { AppNotification, NOTIFICATION_TYPE_LABELS } from '../../../shared/models/notification';
 
@@ -19,6 +22,8 @@ export class NotificationList implements OnInit {
   private notificationService = inject(NotificationService);
   private socket = inject(NotificationSocketService);
   private snackBar = inject(MatSnackBar);
+  private auth = inject(AuthService);
+  private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
   readonly notifications = signal<AppNotification[]>([]);
@@ -50,6 +55,22 @@ export class NotificationList implements OnInit {
           this.loading.set(false);
         },
       });
+  }
+
+  // The page the notification leads to, or null when it has none.
+  target(notification: AppNotification): string | null {
+    return notificationTarget(notification.type, this.auth.isAdmin());
+  }
+
+  // Opens the page of the notification. An unread notification is marked as read
+  // first; the page opens also when marking fails.
+  open(notification: AppNotification, target: string): void {
+    if (notification.read) {
+      void this.router.navigateByUrl(target, { onSameUrlNavigation: 'reload' });
+      return;
+    }
+    const go = () => void this.router.navigateByUrl(target, { onSameUrlNavigation: 'reload' });
+    this.notificationService.setRead(notification.id, true).subscribe({ next: go, error: go });
   }
 
   // Marks the notification as read if it is unread and as unread if it is read.
