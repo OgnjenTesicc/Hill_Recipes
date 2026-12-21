@@ -1,4 +1,3 @@
-
 package backend.dto;
 
 import java.time.LocalDateTime;
@@ -25,6 +24,9 @@ public record RecipeDetailsResponse(
         List<String> additionalImageUrls,
         String videoUrl,
         String uploadedVideoUrl,
-        List<RecipeStepResponse> steps
+        List<RecipeStepResponse> steps,
+        Long mealTypeId,
+        Long dishTypeId,
+        Long dietTypeId
 ) {
 }

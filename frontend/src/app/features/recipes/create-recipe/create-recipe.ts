@@ -14,18 +14,23 @@ import {
   FormGroup,
   Validators
 } from '@angular/forms';
-import { Router } from '@angular/router';
-import { forkJoin, Subscription } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { EMPTY, forkJoin, of, Subscription, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { RecipeService } from '../../../core/services/recipe';
+import { AuthService } from '../../../core/services/auth';
+import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 
 import {
   AvailableRecipeIngredient,
   CreateRecipeRequest,
   PreparationType,
   RecipeAllergen,
-  RecipeType
+  RecipeDetailsResponse,
+  RecipeType,
+  UpdateRecipeRequest
 } from '../../../shared/models/recipe';
 
 interface SelectedIngredient {
@@ -36,9 +41,11 @@ interface SelectedIngredient {
 interface SelectedImage {
   file: File;
   previewUrl: string;
+  retainedIndex?: number;
 }
 
 type RecipeStepForm = FormGroup<{
+  id: FormControl<number | null>;
   title: FormControl<string>;
   description: FormControl<string>;
   preparationType: FormControl<PreparationType | null>;
@@ -59,6 +66,16 @@ export class CreateRecipe {
   private recipeService = inject(RecipeService);
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private authService = inject(AuthService);
+  private dialog = inject(MatDialog);
+
+  readonly isEditMode = this.route.snapshot.paramMap.has('id');
+  private readonly editId = Number(this.route.snapshot.paramMap.get('id'));
+  readonly editReady = signal(false);
+
+  private retainMainImage = false;
+  private retainUploadedVideo = false;
   private destroyRef = inject(DestroyRef);
 
   private readonly maxFileSize = 5 * 1024 * 1024;
@@ -245,9 +262,221 @@ constructor() {
     this.stepSubscriptions.clear();
   });
 
-  this.loadRecipeTypes();
-  this.loadIngredients();
+  if (this.isEditMode) {
+    this.loadEditRecipe();
+  } else {
+    this.loadRecipeTypes();
+    this.loadIngredients();
+  }
 }
+
+  private loadEditRecipe(): void {
+
+    if (!Number.isSafeInteger(this.editId) || this.editId <= 0) {
+      this.error.set('Recept nije pronađen.');
+      this.loading.set(false);
+      return;
+    }
+
+    this.recipeService.getRecipeById(this.editId).pipe(
+      switchMap(recipe => {
+
+        if (recipe.authorUsername !== this.authService.getUsername()) {
+          this.error.set('Možete izmeniti samo sopstveni recept.');
+          this.loading.set(false);
+          return EMPTY;
+        }
+
+        if (recipe.mealTypeId == null ||
+            recipe.dishTypeId == null ||
+            recipe.dietTypeId == null) {
+
+          this.error.set('Podaci o tipovima recepta nisu dostupni.');
+          this.loading.set(false);
+          return EMPTY;
+        }
+
+        const steps = [...(recipe.steps ?? [])].sort(
+          (first, second) => first.stepOrder - second.stepOrder
+        );
+
+        const additionalRequests = recipe.additionalImageUrls.map(
+          (_, index) => this.recipeService.getAdditionalImage(recipe.id, index)
+        );
+
+        const stepRequests = steps.map(step => {
+
+          const requests = step.imageUrls.map(
+            (_, index) => this.recipeService.getStepImage(
+              recipe.id, step.stepOrder, index
+            )
+          );
+
+          return requests.length ? forkJoin(requests) : of([] as Blob[]);
+        });
+
+        return forkJoin({
+          recipe: of(recipe),
+          steps: of(steps),
+          meals: this.recipeService.getRecipeTypes('MEAL'),
+          dishes: this.recipeService.getRecipeTypes('DISH'),
+          diets: this.recipeService.getRecipeTypes('DIET'),
+          ingredients: this.recipeService.getAvailableIngredients(),
+          mainImage: this.recipeService.getRecipeImage(recipe.id),
+          additionalImages: additionalRequests.length
+            ? forkJoin(additionalRequests) : of([] as Blob[]),
+          stepImages: stepRequests.length
+            ? forkJoin(stepRequests) : of([] as Blob[][]),
+          video: recipe.uploadedVideoUrl
+            ? this.recipeService.getRecipeVideo(recipe.id) : of(null)
+        });
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: data => {
+
+        if (data.recipe.ingredients.some(item =>
+          !data.ingredients.some(ingredient => ingredient.id === item.ingredientId)
+        )) {
+          this.error.set('Neke namirnice recepta nisu dostupne.');
+          this.loading.set(false);
+          this.ingredientLoading.set(false);
+          return;
+        }
+
+        this.mealTypes.set(data.meals);
+        this.dishTypes.set(data.dishes);
+        this.dietTypes.set(data.diets);
+        this.availableIngredients.set(data.ingredients);
+
+        this.populateEditForm(data.recipe);
+
+        const mainImage = this.existingImageFile(
+          data.mainImage, 'Glavna fotografija'
+        );
+
+        this.form.controls.image.setValue(mainImage);
+        this.selectedFileName.set(mainImage.name);
+        this.imageUrl.set(URL.createObjectURL(mainImage));
+        this.retainMainImage = true;
+
+        this.additionalImages.set(
+          data.additionalImages.map((blob, index) =>
+            this.existingImage(blob, index)
+          )
+        );
+
+        data.steps.forEach((step, index) => {
+
+          this.addStep();
+
+          const form = this.stepsForm.at(index);
+
+          form.patchValue({
+            id: step.id,
+            title: step.title,
+            description: step.description,
+            preparationType: step.preparationType,
+            duration: step.duration,
+            images: data.stepImages[index].map(
+              (blob, imageIndex) => this.existingImage(blob, imageIndex)
+            )
+          });
+        });
+
+        if (data.video) {
+
+          const video = new File(
+            [data.video], 'Postojeći video.mp4', { type: 'video/mp4' }
+          );
+
+          this.videoMode.set('file');
+          this.selectedVideo.set(video);
+          this.videoPreviewUrl.set(URL.createObjectURL(video));
+          this.retainUploadedVideo = true;
+
+        } else if (data.recipe.videoUrl) {
+          this.videoMode.set('link');
+        }
+
+        this.ingredientLoading.set(false);
+        this.editReady.set(true);
+        this.loading.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+
+        this.error.set(error.status === 404
+          ? 'Recept ili neki njegov medij nije pronađen.'
+          : 'Došlo je do greške pri učitavanju recepta za izmenu.'
+        );
+
+        this.ingredientLoading.set(false);
+        this.loading.set(false);
+      }
+    });
+  }
+
+  private populateEditForm(recipe: RecipeDetailsResponse): void {
+
+    this.form.patchValue({
+      name: recipe.name,
+      mealTypeId: recipe.mealTypeId,
+      dishTypeId: recipe.dishTypeId,
+      dietTypeId: recipe.dietTypeId,
+      servings: recipe.servings,
+      preparationTime: recipe.preparationTime
+    });
+
+    this.mediaForm.patchValue({
+      originCountry: recipe.originCountry ?? '',
+      originRegion: recipe.originRegion ?? '',
+      originCity: recipe.originCity ?? '',
+      story: recipe.story ?? '',
+      videoUrl: recipe.videoUrl ?? ''
+    });
+
+    this.selectedIngredients.set(
+      recipe.ingredients.map(item => ({
+        ingredient: this.availableIngredients().find(
+          ingredient => ingredient.id === item.ingredientId
+        )!,
+        quantity: item.quantity
+      }))
+    );
+  }
+
+  private existingImageFile(blob: Blob, name: string): File {
+
+    const type = blob.type || 'image/jpeg';
+    const extension = type === 'image/png' ? 'png' : 'jpg';
+    return new File([blob], name + '.' + extension, { type });
+  }
+
+  private existingImage(blob: Blob, index: number): SelectedImage {
+
+    const file = this.existingImageFile(
+      blob, 'Postojeća fotografija ' + (index + 1)
+    );
+
+    return {
+      file,
+      previewUrl: URL.createObjectURL(file),
+      retainedIndex: index
+    };
+  }
+
+  private retainedIndexes(images: SelectedImage[]): number[] {
+
+    return images.flatMap(image =>
+      image.retainedIndex === undefined ? [] : [image.retainedIndex]
+    );
+  }
+
+  private newFiles(images: SelectedImage[]): File[] {
+
+    return images.filter(image => image.retainedIndex === undefined)
+      .map(image => image.file);
+  }
 
   private loadRecipeTypes(): void {
 
@@ -457,6 +686,7 @@ constructor() {
 
   removeImage(): void {
 
+    this.retainMainImage = false;
     this.clearImagePreview();
     this.form.controls.image.setValue(null);
     this.form.controls.image.markAsTouched();
@@ -734,6 +964,7 @@ constructor() {
       return;
     }
 
+    this.retainUploadedVideo = false;
     this.clearVideoPreview();
 
     this.selectedVideo.set(null);
@@ -801,7 +1032,8 @@ constructor() {
 
   saveRecipe(): void {
 
-    if (this.loading() || this.saving()) {
+    if (this.loading() || this.saving() ||
+        (this.isEditMode && !this.editReady())) {
       return;
     }
 
@@ -823,7 +1055,8 @@ constructor() {
 
       return;
     }
-    if (this.stepsForm.invalid) {
+    if (this.stepsForm.invalid ||
+        this.stepsForm.controls.some(step => !!step.controls.imageError.value)) {
 
   this.stepsForm.markAllAsTouched();
 
@@ -871,7 +1104,7 @@ constructor() {
     description: step.description.trim(),
     preparationType: step.preparationType!,
     duration: step.duration,
-    images: step.images.map(image => image.file)
+    images: this.newFiles(step.images)
   }))
 } : {}),
       ingredients: this.selectedIngredients().map(item => ({
@@ -900,8 +1133,7 @@ constructor() {
         : undefined
     };
 
-    const additionalImages = this.additionalImages()
-      .map(image => image.file);
+    const additionalImages = this.newFiles(this.additionalImages());
 
     const video = this.videoMode() === 'file'
       ? this.selectedVideo()
@@ -910,18 +1142,59 @@ constructor() {
     this.saving.set(true);
     this.error.set('');
 
-    this.recipeService.createRecipe(
-      request,
-      values.image,
-      additionalImages,
-      video
-    )
+    const updateRequest: UpdateRecipeRequest = {
+      ...request,
+      steps: (request.steps ?? []).map((step, index) => ({
+        ...step,
+        id: this.stepsForm.at(index).controls.id.value ?? undefined,
+        retainedImageIndexes: this.retainedIndexes(
+          this.stepsForm.at(index).controls.images.value
+        )
+      })),
+      retainedAdditionalImageIndexes: this.retainedIndexes(
+        this.additionalImages()
+      ),
+      retainUploadedVideo: this.retainUploadedVideo
+    };
+
+    const submission = this.isEditMode
+      ? this.dialog.open(ConfirmDialog, {
+          data: {
+            title: 'Potvrda izmene',
+            message: 'Da li želite da sačuvate izmene recepta?',
+            confirmLabel: 'Sačuvaj',
+            cancelLabel: 'Otkaži'
+          }
+        }).afterClosed().pipe(
+          switchMap(confirmed => {
+
+            if (confirmed !== true) {
+              this.saving.set(false);
+              return EMPTY;
+            }
+
+            return this.recipeService.updateRecipe(
+              this.editId,
+              updateRequest,
+              this.retainMainImage ? null : values.image,
+              additionalImages,
+              this.retainUploadedVideo ? null : video
+            );
+          })
+        )
+      : this.recipeService.createRecipe(
+          request, values.image, additionalImages, video
+        );
+
+    submission
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
 
           this.saving.set(false);
-          this.router.navigate(['/profile']);
+          this.router.navigate(this.isEditMode
+            ? ['/recipes', this.editId]
+            : ['/profile']);
         },
         error: (error: HttpErrorResponse) => {
 
@@ -962,7 +1235,9 @@ constructor() {
   cancel(): void {
 
     if (!this.saving()) {
-      this.router.navigate(['/profile']);
+      this.router.navigate(this.isEditMode
+        ? ['/recipes', this.editId]
+        : ['/profile']);
     }
   }
 
@@ -973,6 +1248,7 @@ constructor() {
   }
 
   const step: RecipeStepForm = this.formBuilder.group({
+    id: this.formBuilder.control<number | null>(null),
 
     title: this.formBuilder.nonNullable.control('', [
       Validators.required,

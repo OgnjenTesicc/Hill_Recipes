@@ -103,6 +103,14 @@
 
       </div>
 
+      @if (recipeActionError()) {
+
+        <p class="error-message" role="alert">
+          {{ recipeActionError() }}
+        </p>
+
+      }
+
       @if (recipesError()) {
 
         <p class="error-message" role="alert">
@@ -157,8 +165,9 @@
                 <button
                   type="button"
                   class="edit-recipe-button"
-                  title="Izmena recepta još nije dostupna"
-                  disabled
+                  title="Izmeni recept"
+                  [disabled]="deletingRecipeId() !== null"
+                  (click)="editRecipe(recipe)"
                 >
                   Izmeni
                 </button>
@@ -166,10 +175,11 @@
                 <button
                   type="button"
                   class="delete-recipe-button"
-                  title="Brisanje recepta još nije dostupno"
-                  disabled
+                  title="Obriši recept"
+                  [disabled]="deletingRecipeId() !== null"
+                  (click)="deleteRecipe(recipe)"
                 >
-                  Obriši
+                  {{ deletingRecipeId() === recipe.id ? 'Brisanje...' : 'Obriši' }}
                 </button>
 
               </div>

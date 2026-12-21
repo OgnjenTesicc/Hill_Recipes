@@ -1,5 +1,6 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -19,6 +20,7 @@ import { AuthService } from '../../../core/services/auth';
 
 import { Profile } from '../../../shared/models/profile';
 import { RecipeSummary } from '../../../shared/models/recipe-summary';
+import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 
 @Component({
   // eslint-disable-next-line @angular-eslint/prefer-standalone
@@ -34,6 +36,8 @@ export class ProfilePage {
   private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   readonly profile = signal<Profile | null>(null);
   readonly loading = signal(true);
@@ -45,6 +49,8 @@ export class ProfilePage {
   readonly recipesLoading = signal(false);
   readonly recipesError = signal('');
   readonly hasMoreRecipes = signal(false);
+  readonly deletingRecipeId = signal<number | null>(null);
+  readonly recipeActionError = signal('');
 
   private readonly pageSize = 6;
   private nextPage = 0;
@@ -63,6 +69,7 @@ export class ProfilePage {
 
         this.loading.set(true);
         this.error.set('');
+        this.recipeActionError.set('');
         this.profile.set(null);
         this.clearImage();
         this.resetRecipes();
@@ -113,6 +120,85 @@ export class ProfilePage {
 
       if (image) {
         this.imageUrl.set(URL.createObjectURL(image));
+      }
+    });
+  }
+
+  editRecipe(recipe: RecipeSummary): void {
+
+    if (!this.isOwnProfile() ||
+        recipe.authorUsername !== this.authService.getUsername() ||
+        this.deletingRecipeId() !== null) {
+      return;
+    }
+
+    this.router.navigate(['/recipes', recipe.id, 'edit']);
+  }
+
+  deleteRecipe(recipe: RecipeSummary): void {
+
+    if (!this.isOwnProfile() ||
+        recipe.authorUsername !== this.authService.getUsername() ||
+        this.deletingRecipeId() !== null) {
+      return;
+    }
+
+    this.recipeActionError.set('');
+    this.deletingRecipeId.set(recipe.id);
+
+    this.dialog.open(ConfirmDialog, {
+      data: {
+        title: 'Brisanje recepta',
+        message: 'Da li ste sigurni da želite da obrišete ovaj recept?',
+        confirmLabel: 'Obriši',
+        cancelLabel: 'Otkaži'
+      }
+    }).afterClosed().pipe(
+      switchMap(confirmed => {
+
+        if (confirmed !== true ||
+            !this.isOwnProfile() ||
+            this.profile()?.username !== recipe.authorUsername) {
+
+          this.deletingRecipeId.set(null);
+          return EMPTY;
+        }
+
+        return this.recipeService.deleteRecipe(recipe.id);
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: () => {
+
+        this.deletingRecipeId.set(null);
+
+        if (!this.isOwnProfile() ||
+            this.profile()?.username !== recipe.authorUsername) {
+          return;
+        }
+
+        this.profile.update(profile => profile ? {
+          ...profile,
+          publishedRecipeCount: Math.max(0, profile.publishedRecipeCount - 1)
+        } : null);
+
+        this.resetRecipes();
+        this.hasMoreRecipes.set(true);
+        this.loadMoreRecipes();
+      },
+      error: (error: HttpErrorResponse) => {
+
+        this.deletingRecipeId.set(null);
+
+        if (this.profile()?.username !== recipe.authorUsername) {
+          return;
+        }
+
+        this.recipeActionError.set(
+          error.status === 403
+            ? 'Možete obrisati samo sopstveni recept.'
+            : 'Došlo je do greške pri brisanju recepta.'
+        );
       }
     });
   }

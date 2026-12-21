@@ -95,6 +95,58 @@ describe('RecipeService', () => {
     httpMock.verify();
   });
 
+  it('should update a recipe with retained media and new files', () => {
+
+    const image = new File(['image'], 'replacement.png', { type: 'image/png' });
+
+    service.updateRecipe(1, {
+      ...recipeRequest,
+      retainedAdditionalImageIndexes: [2, 0],
+      retainUploadedVideo: true,
+      steps: [{
+        id: 20,
+        title: 'Preparation',
+        description: 'Mix ingredients',
+        preparationType: 'NO_HEAT',
+        duration: null,
+        images: [image],
+        retainedImageIndexes: [1]
+      }]
+    }, null).subscribe(response => {
+      expect(response).toEqual(recipeResponse);
+    });
+
+    const request = httpMock.expectOne(`${API_URL}/recipes/1`);
+    expect(request.request.method).toBe('PUT');
+
+    const body = request.request.body as FormData;
+
+    expect(body.get('name')).toBe(recipeRequest.name);
+    expect(body.has('image')).toBe(false);
+    expect(body.get('retainedAdditionalImageIndexes[0]')).toBe('2');
+    expect(body.get('retainedAdditionalImageIndexes[1]')).toBe('0');
+    expect(body.get('retainUploadedVideo')).toBe('true');
+    expect(body.get('steps[0].id')).toBe('20');
+    expect(body.get('steps[0].retainedImageIndexes[0]')).toBe('1');
+    expect((body.get('steps[0].images') as File).name)
+      .toBe('replacement.png');
+
+    request.flush(recipeResponse);
+  });
+
+  it('should delete a recipe', () => {
+
+    service.deleteRecipe(1).subscribe();
+
+    const request = httpMock.expectOne(`${API_URL}/recipes/1`);
+    expect(request.request.method).toBe('DELETE');
+
+    request.flush(null, {
+      status: 204,
+      statusText: 'No Content'
+    });
+  });
+
   it('should be created', () => {
     expect(service).toBeTruthy();
   });

@@ -3,10 +3,12 @@
 
   <article class="create-recipe-card">
 
-    <h1>Kreiranje recepta</h1>
+    <h1>{{ isEditMode ? 'Izmena recepta' : 'Kreiranje recepta' }}</h1>
 
     <p class="subtitle">
-      Podeli svoj omiljeni recept sa drugim korisnicima.
+      {{ isEditMode
+        ? 'Izmeni podatke svog recepta.'
+        : 'Podeli svoj omiljeni recept sa drugim korisnicima.' }}
     </p>
 
     @if (error()) {
@@ -21,7 +23,7 @@
         Učitavanje podataka...
       </p>
 
-    } @else {
+    } @else if (!isEditMode || editReady()) {
 
       <mat-stepper [linear]="true" #stepper>
 
@@ -1600,7 +1602,7 @@
                   !!ingredientLoadError() ||
                   stepsForm.invalid ||
                   !mediaValid()">
-        {{ saving() ? 'Čuvanje...' : 'Sačuvaj recept' }}
+        {{ saving() ? 'Čuvanje...' : isEditMode ? 'Sačuvaj izmene' : 'Sačuvaj recept' }}
 </button>
 
               </div>
@@ -1612,6 +1614,10 @@
         </mat-step>
 
       </mat-stepper>
+
+    } @else {
+
+      <button mat-button type="button" (click)="cancel()">Nazad</button>
 
     }
 

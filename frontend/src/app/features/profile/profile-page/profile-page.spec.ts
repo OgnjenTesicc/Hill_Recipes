@@ -4,10 +4,12 @@ import {
   ActivatedRoute,
   convertToParamMap,
   provideRouter,
+  Router,
   RouterModule
 } from '@angular/router';
 
 import { BehaviorSubject, of, throwError } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
 import { vi } from 'vitest';
 
 import { ProfilePage } from './profile-page';
@@ -70,16 +72,21 @@ describe('ProfilePage', () => {
   const recipeServiceMock = {
     getRecipesByAuthor: vi.fn(),
     getRecipeTypes: vi.fn(),
-    getRecipeImage: vi.fn()
+    getRecipeImage: vi.fn(),
+    deleteRecipe: vi.fn()
   };
 
   const authServiceMock = {
     getUsername: vi.fn()
   };
 
+  const dialogMock = { open: vi.fn() };
+
   beforeEach(async () => {
 
     vi.resetAllMocks();
+    dialogMock.open.mockReturnValue({ afterClosed: () => of(true) });
+    recipeServiceMock.deleteRecipe.mockReturnValue(of(undefined));
 
     profileServiceMock.getMyProfile.mockReturnValue(of(mockProfile));
     profileServiceMock.getProfile.mockReturnValue(of(mockProfile));
@@ -122,6 +129,7 @@ describe('ProfilePage', () => {
       imports: [RouterModule, RecipeCard],
       providers: [
         provideRouter([]),
+        { provide: MatDialog, useValue: dialogMock },
         {
           provide: ProfileService,
           useValue: profileServiceMock
@@ -348,8 +356,67 @@ describe('ProfilePage', () => {
     expect(editButton).not.toBeNull();
     expect(deleteButton).not.toBeNull();
 
-    expect(editButton.disabled).toBe(true);
-    expect(deleteButton.disabled).toBe(true);
+    expect(editButton.disabled).toBe(false);
+    expect(deleteButton.disabled).toBe(false);
+  });
+
+  it('should navigate to edit a recipe from own profile', () => {
+
+    loadRecipePage();
+
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+
+    component.editRecipe(component.recipes()[0]);
+
+    expect(navigate).toHaveBeenCalledWith(['/recipes', 1, 'edit']);
+  });
+
+  it('should delete a recipe and reload the profile recipe list', () => {
+
+    loadRecipePage();
+
+    component.profile.set({ ...mockProfile, publishedRecipeCount: 1 });
+
+    recipeServiceMock.getRecipesByAuthor.mockReturnValue(of(emptyPage));
+
+    component.deleteRecipe(component.recipes()[0]);
+
+    expect(dialogMock.open).toHaveBeenCalled();
+    expect(recipeServiceMock.deleteRecipe).toHaveBeenCalledWith(1);
+    expect(component.recipes()).toEqual([]);
+    expect(component.profile()?.publishedRecipeCount).toBe(0);
+    expect(component.deletingRecipeId()).toBeNull();
+  });
+
+  it('should cancel recipe deletion from own profile', () => {
+
+    loadRecipePage();
+
+    dialogMock.open.mockReturnValue({ afterClosed: () => of(false) });
+
+    component.deleteRecipe(component.recipes()[0]);
+
+    expect(recipeServiceMock.deleteRecipe).not.toHaveBeenCalled();
+    expect(component.recipes().length).toBe(1);
+    expect(component.deletingRecipeId()).toBeNull();
+  });
+
+  it('should keep a recipe if deletion fails', () => {
+
+    loadRecipePage();
+
+    recipeServiceMock.deleteRecipe.mockReturnValue(
+      throwError(() => ({ status: 500 }))
+    );
+
+    component.deleteRecipe(component.recipes()[0]);
+
+    expect(component.recipes().length).toBe(1);
+    expect(component.recipeActionError()).toBe(
+      'Došlo je do greške pri brisanju recepta.'
+    );
+    expect(component.deletingRecipeId()).toBeNull();
   });
 
   it('should hide recipe management buttons on another profile', () => {

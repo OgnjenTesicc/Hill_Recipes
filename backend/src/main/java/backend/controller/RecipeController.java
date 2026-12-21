@@ -23,6 +23,9 @@ import backend.dto.RecipePageResponse;
 import backend.dto.RecipeResponse;
 import backend.service.RecipeService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import backend.dto.UpdateRecipeRequest;
 
 @RestController
 @RequestMapping("/api/recipes")
@@ -58,6 +61,34 @@ public class RecipeController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<RecipeResponse> updateRecipe(
+            @PathVariable("id") Long id,
+            Principal principal,
+            @Valid @ModelAttribute UpdateRecipeRequest request,
+
+            @RequestParam(value = "image", required = false)
+            MultipartFile image,
+
+            @RequestParam(value = "additionalImages", required = false)
+            List<MultipartFile> additionalImages,
+
+            @RequestParam(value = "video", required = false)
+            MultipartFile video) {
+
+        RecipeResponse response = recipeService.updateRecipe(
+                id,
+                principal.getName(),
+                request,
+                image,
+                additionalImages,
+                video);
+
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/author/{username}")
@@ -140,5 +171,16 @@ public class RecipeController {
         return ResponseEntity.ok()
                 .contentType(contentType)
                 .body(image);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteRecipe(
+            @PathVariable("id") Long id,
+            Principal principal) {
+
+        recipeService.removeRecipeByAuthor(
+                id, principal.getName());
+
+        return ResponseEntity.noContent().build();
     }
 }
