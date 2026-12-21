@@ -1,4 +1,3 @@
-
 import {
   Component,
   DestroyRef,
@@ -6,11 +5,9 @@ import {
   inject,
   signal
 } from '@angular/core';
-
 import { ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
 import {
   catchError,
   EMPTY,
@@ -19,15 +16,21 @@ import {
   switchMap,
   tap
 } from 'rxjs';
-
 import { RecipeService } from '../../../core/services/recipe';
-import { RecipeDetailsResponse } from '../../../shared/models/recipe';
+import {
+  PreparationType,
+  RecipeDetailsResponse
+} from '../../../shared/models/recipe';
 
 interface AdditionalRecipeImage {
   index: number;
   url: string | null;
   loading: boolean;
   error: boolean;
+}
+
+interface StepRecipeImage extends AdditionalRecipeImage {
+  stepOrder: number;
 }
 
 @Component({
@@ -83,6 +86,31 @@ export class RecipeDetails {
       .join(', ');
   });
 
+  readonly stepImages =
+  signal<StepRecipeImage[]>([]);
+
+  readonly steps = computed(() => {
+
+  return [...(this.recipe()?.steps ?? [])]
+    .sort((first, second) =>
+      first.stepOrder - second.stepOrder
+    );
+  });
+
+private readonly preparationTypeLabels:
+  Record<PreparationType, string> = {
+
+    BOILING: 'Kuvanje',
+    BAKING: 'Pečenje',
+    FRYING: 'Prženje',
+    STEWING: 'Dinstanje',
+    GRILLING: 'Grilovanje',
+    BREADING: 'Pohovanje',
+    STEAMING: 'Kuvanje na pari',
+    NO_HEAT: 'Priprema bez termičke obrade',
+    OTHER: 'Ostalo'
+  };
+
   constructor() {
 
     this.destroyRef.onDestroy(() => {
@@ -133,6 +161,7 @@ export class RecipeDetails {
             return merge(
               this.loadMainImage(recipe),
               this.loadAdditionalImages(recipe),
+              this.loadStepImages(recipe),
               this.loadVideo(recipe)
             );
           })
@@ -303,6 +332,97 @@ export class RecipeDetails {
 
     this.clearImage();
     this.clearAdditionalImages();
+    this.clearStepImages();
     this.clearVideo();
   }
+
+  getPreparationTypeLabel(
+  type: PreparationType
+): string {
+
+  return this.preparationTypeLabels[type];
+}
+
+getStepImages(
+  stepOrder: number
+): StepRecipeImage[] {
+
+  return this.stepImages().filter(
+    image => image.stepOrder === stepOrder
+  );
+}
+
+private loadStepImages(
+  recipe: RecipeDetailsResponse
+) {
+
+  const images: StepRecipeImage[] =
+    (recipe.steps ?? []).flatMap(step =>
+
+      step.imageUrls.map((_, index) => ({
+        stepOrder: step.stepOrder,
+        index,
+        url: null,
+        loading: true,
+        error: false
+      }))
+    );
+
+  if (images.length === 0) {
+    return EMPTY;
+  }
+
+  this.stepImages.set(images);
+
+  const imageRequests = images.map(item =>
+
+    this.recipeService.getStepImage(
+      recipe.id,
+      item.stepOrder,
+      item.index
+    ).pipe(
+
+      catchError(() => of(null)),
+
+      tap(image => {
+
+        const url = image
+          ? URL.createObjectURL(image)
+          : null;
+
+        this.stepImages.update(images =>
+
+          images.map(current =>
+
+            current.stepOrder === item.stepOrder &&
+            current.index === item.index
+
+              ? {
+                  ...current,
+                  url,
+                  loading: false,
+                  error: !image
+                }
+
+              : current
+          )
+        );
+      })
+    )
+  );
+
+  return merge(...imageRequests);
+}
+
+private clearStepImages(): void {
+
+  for (const image of this.stepImages()) {
+
+    if (image.url) {
+      URL.revokeObjectURL(image.url);
+    }
+  }
+
+  this.stepImages.set([]);
+}
 }

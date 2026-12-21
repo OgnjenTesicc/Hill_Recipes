@@ -1583,4 +1583,329 @@ describe('CreateRecipe', () => {
       .toHaveBeenCalledTimes(4);
   });
 
+
+  it('should initially have no preparation steps', () => {
+
+    expect(component.stepsForm.length).toBe(0);
+    expect(component.stepsForm.valid).toBe(true);
+  });
+
+  it('should add multiple preparation steps', () => {
+
+    component.addStep();
+    component.addStep();
+    component.addStep();
+
+    expect(component.stepsForm.length).toBe(3);
+    expect(component.stepsForm.invalid).toBe(true);
+  });
+
+  it('should remove a preparation step', () => {
+
+    component.addStep();
+    component.addStep();
+
+    const second = component.stepsForm.at(1);
+
+    component.removeStep(0);
+
+    expect(component.stepsForm.length).toBe(1);
+    expect(component.stepsForm.at(0)).toBe(second);
+  });
+
+  it('should change the order of preparation steps', () => {
+
+    component.addStep();
+    component.addStep();
+
+    const first = component.stepsForm.at(0);
+    const second = component.stepsForm.at(1);
+
+    first.controls.title.setValue('First step');
+    second.controls.title.setValue('Second step');
+
+    component.moveStep(1, -1);
+
+    expect(component.stepsForm.at(0)).toBe(second);
+    expect(component.stepsForm.at(1)).toBe(first);
+
+    expect(component.stepsForm.at(0).controls.title.value)
+      .toBe('Second step');
+
+    expect(component.stepsForm.at(1).controls.title.value)
+      .toBe('First step');
+  });
+
+  it('should not move steps outside the list', () => {
+
+    component.addStep();
+    component.addStep();
+
+    const first = component.stepsForm.at(0);
+    const second = component.stepsForm.at(1);
+
+    component.moveStep(0, -1);
+    component.moveStep(1, 1);
+
+    expect(component.stepsForm.at(0)).toBe(first);
+    expect(component.stepsForm.at(1)).toBe(second);
+  });
+
+  it('should require title and description', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    expect(step.controls.title.hasError('required')).toBe(true);
+
+    expect(step.controls.description.hasError('required'))
+      .toBe(true);
+
+    step.controls.title.setValue('   ');
+    step.controls.description.setValue('   ');
+
+    expect(step.controls.title.invalid).toBe(true);
+    expect(step.controls.description.invalid).toBe(true);
+  });
+
+  it('should require duration for all applicable preparation types', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    for (const type of component.preparationTypes) {
+
+      step.controls.preparationType.setValue(type.value);
+
+      const required =
+        type.value !== 'NO_HEAT' &&
+        type.value !== 'OTHER';
+
+      expect(step.controls.duration.hasError('required'))
+        .toBe(required);
+    }
+  });
+
+  it('should update duration validation when preparation type changes', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    step.controls.preparationType.setValue('BAKING');
+    expect(step.controls.duration.invalid).toBe(true);
+
+    step.controls.preparationType.setValue('NO_HEAT');
+    expect(step.controls.duration.valid).toBe(true);
+
+    step.controls.preparationType.setValue('FRYING');
+    expect(step.controls.duration.invalid).toBe(true);
+
+    step.controls.duration.setValue(15);
+    expect(step.controls.duration.valid).toBe(true);
+  });
+
+  it('should reject invalid preparation durations', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    step.controls.preparationType.setValue('BAKING');
+
+    for (const duration of [0, -5, 2.5]) {
+
+      step.controls.duration.setValue(duration);
+
+      expect(step.controls.duration.invalid).toBe(true);
+    }
+  });
+
+  it('should add multiple images to a preparation step', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    const first = createAdditionalImage('first.png');
+    const second = createAdditionalImage('second.png');
+
+    component.onStepImagesSelected(
+      step,
+      {
+        target: {
+          files: [first, second],
+          value: ''
+        }
+      } as unknown as Event
+    );
+
+    expect(step.controls.images.value.length).toBe(2);
+
+    expect(step.controls.images.value[0].file).toBe(first);
+    expect(step.controls.images.value[1].file).toBe(second);
+
+    expect(step.controls.imageError.value).toBe('');
+  });
+
+  it('should reject an unsupported step image format', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    const invalidImage = new File(
+      ['text content'], 'invalid.txt', { type: 'text/plain' }
+    );
+
+    component.onStepImagesSelected(
+      step,
+      {
+        target: {
+          files: [invalidImage],
+          value: ''
+        }
+      } as unknown as Event
+    );
+
+    expect(step.controls.images.value.length).toBe(0);
+
+    expect(step.controls.imageError.value)
+      .toContain('JPG ili PNG');
+  });
+
+  it('should reject an oversized step image', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    const image = new File(
+      [new Uint8Array(5 * 1024 * 1024 + 1)],
+      'large.png',
+      { type: 'image/png' }
+    );
+
+    component.onStepImagesSelected(
+      step,
+      {
+        target: {
+          files: [image],
+          value: ''
+        }
+      } as unknown as Event
+    );
+
+    expect(step.controls.images.value.length).toBe(0);
+    expect(step.controls.imageError.value).toContain('5 MB');
+  });
+
+  it('should remove a step image and release its preview URL', () => {
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    component.onStepImagesSelected(
+      step,
+      {
+        target: {
+          files: [createAdditionalImage()],
+          value: ''
+        }
+      } as unknown as Event
+    );
+
+    component.removeStepImage(step, 0);
+
+    expect(step.controls.images.value.length).toBe(0);
+
+    expect(URL.revokeObjectURL)
+      .toHaveBeenCalledWith('blob:test-image');
+  });
+
+  it('should preserve step images when changing the step order', () => {
+
+    component.addStep();
+    component.addStep();
+
+    const first = component.stepsForm.at(0);
+
+    const image = createAdditionalImage('step.png');
+
+    component.onStepImagesSelected(
+      first,
+      {
+        target: {
+          files: [image],
+          value: ''
+        }
+      } as unknown as Event
+    );
+
+    component.moveStep(0, 1);
+
+    expect(
+      component.stepsForm.at(1).controls.images.value[0].file
+    ).toBe(image);
+
+    expect(
+      component.stepsForm.at(0).controls.images.value.length
+    ).toBe(0);
+  });
+
+  it('should not submit a recipe with invalid preparation steps', () => {
+
+    fillValidForm();
+
+    component.addStep();
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.createRecipe)
+      .not.toHaveBeenCalled();
+
+    expect(component.error())
+      .toBe('Proveri unete korake pripreme.');
+  });
+
+  it('should submit a recipe with preparation steps', () => {
+
+    fillValidForm();
+
+    component.addStep();
+
+    const step = component.stepsForm.at(0);
+
+    step.controls.title.setValue('Bake pizza');
+    step.controls.description.setValue('Bake for 25 minutes');
+    step.controls.preparationType.setValue('BAKING');
+    step.controls.duration.setValue(25);
+
+    component.saveRecipe();
+
+    expect(recipeServiceMock.createRecipe)
+      .toHaveBeenCalledWith(
+        expect.objectContaining({
+          steps: [
+            {
+              title: 'Bake pizza',
+              description: 'Bake for 25 minutes',
+              preparationType: 'BAKING',
+              duration: 25,
+              images: []
+            }
+          ]
+        }),
+        expect.any(File),
+        [],
+        null
+      );
+
+    expect(routerMock.navigate)
+      .toHaveBeenCalledWith(['/profile']);
+  });
+
 });

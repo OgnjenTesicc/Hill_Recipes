@@ -201,6 +201,126 @@
 
       }
 
+
+      <!-- Recipe preparation steps -->
+
+@if (steps().length > 0) {
+
+  <section class="recipe-steps">
+
+    <h2>Koraci pripreme</h2>
+
+    <div class="recipe-steps-list">
+
+      @for (step of steps(); track step.id) {
+
+        <article class="recipe-step">
+
+          <div class="recipe-step-header">
+
+            <h3>
+              Korak {{ step.stepOrder }} – {{ step.title }}
+            </h3>
+
+          </div>
+
+          <div class="recipe-step-meta">
+
+            <span class="step-preparation-type">
+              {{ getPreparationTypeLabel(step.preparationType) }}
+            </span>
+
+            @if (step.duration !== null) {
+
+              <span class="step-duration">
+                {{ step.duration }} min
+              </span>
+
+            }
+
+          </div>
+
+          <p class="step-description">
+            {{ step.description }}
+          </p>
+
+          @if (getStepImages(step.stepOrder).length > 0) {
+
+            <div class="recipe-gallery-grid">
+
+              @for (
+                image of getStepImages(step.stepOrder);
+                track image.index
+              ) {
+
+                <figure class="gallery-item">
+
+                  @if (image.loading) {
+
+                    <div class="gallery-placeholder">
+
+                      <p role="status">
+                        Učitavanje fotografije...
+                      </p>
+
+                    </div>
+
+                  } @else if (image.error) {
+
+                    <div class="gallery-placeholder">
+
+                      <p class="media-error" role="alert">
+                        Fotografija nije dostupna.
+                      </p>
+
+                    </div>
+
+                  } @else if (image.url; as url) {
+
+                    <a
+                      [href]="url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="
+                        'Otvori fotografiju koraka ' +
+                        step.stepOrder
+                      "
+                    >
+
+                      <img
+                        [src]="url"
+                        [alt]="
+                          step.title + ' – fotografija ' +
+                          (image.index + 1)
+                        "
+                      />
+
+                    </a>
+
+                  }
+
+                  <figcaption>
+                    Fotografija {{ image.index + 1 }}
+                  </figcaption>
+
+                </figure>
+
+              }
+
+            </div>
+
+          }
+
+        </article>
+
+      }
+
+    </div>
+
+  </section>
+
+}
+
       <!-- Additional recipe images -->
 
       @if (additionalImages().length > 0) {

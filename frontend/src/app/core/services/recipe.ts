@@ -1,4 +1,3 @@
-
 import { inject, Service } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
@@ -51,6 +50,7 @@ export class RecipeService {
   }
 
   getRecipeTypes(kind: RecipeTypeKind): Observable<RecipeType[]> {
+
     return this.http.get<RecipeType[]>(
       `${API_URL}/lists/recipe-types`,
       { params: { kind } }
@@ -95,6 +95,40 @@ export class RecipeService {
           String(ingredient.quantity)
         );
       }
+    });
+
+    (request.steps ?? []).forEach((step, index) => {
+
+      formData.append(
+        `steps[${index}].title`,
+        step.title
+      );
+
+      formData.append(
+        `steps[${index}].description`,
+        step.description
+      );
+
+      formData.append(
+        `steps[${index}].preparationType`,
+        step.preparationType
+      );
+
+      if (step.duration !== null) {
+
+        formData.append(
+          `steps[${index}].duration`,
+          String(step.duration)
+        );
+      }
+
+      step.images.forEach(image => {
+
+        formData.append(
+          `steps[${index}].images`,
+          image
+        );
+      });
     });
 
     this.appendOptionalField(
@@ -192,6 +226,18 @@ export class RecipeService {
 
     return this.http.get(
       `${API_URL}/recipes/${id}/video`,
+      { responseType: 'blob' }
+    );
+  }
+
+  getStepImage(
+    id: number,
+    stepOrder: number,
+    imageIndex: number
+  ): Observable<Blob> {
+
+    return this.http.get(
+      `${API_URL}/recipes/${id}/steps/${stepOrder}/images/${imageIndex}`,
       { responseType: 'blob' }
     );
   }

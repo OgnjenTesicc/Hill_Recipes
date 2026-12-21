@@ -103,7 +103,8 @@ describe('RecipeDetails', () => {
     getRecipeById: vi.fn(),
     getRecipeImage: vi.fn(),
     getAdditionalImage: vi.fn(),
-    getRecipeVideo: vi.fn()
+    getRecipeVideo: vi.fn(),
+    getStepImage: vi.fn()
   };
 
   beforeEach(async () => {
@@ -1119,5 +1120,205 @@ describe('RecipeDetails', () => {
     expect(URL.revokeObjectURL)
       .toHaveBeenCalledTimes(4);
   });
+
+  const recipeWithSteps: RecipeDetailsResponse = {
+  ...mockRecipe,
+
+  steps: [
+    {
+      id: 2,
+      stepOrder: 2,
+      title: 'Bake dough',
+      description: 'Bake for 25 minutes',
+      preparationType: 'BAKING',
+      duration: 25,
+      imageUrls: []
+    },
+    {
+      id: 1,
+      stepOrder: 1,
+      title: 'Prepare dough',
+      description: 'Mix ingredients',
+      preparationType: 'NO_HEAT',
+      duration: null,
+      imageUrls: [
+        '/api/recipes/1/steps/1/images/0',
+        '/api/recipes/1/steps/1/images/1'
+      ]
+    }
+  ]
+};
+
+it('should display preparation steps in the correct order', () => {
+
+  recipeServiceMock.getStepImage.mockReturnValue(
+    of(new Blob(['step image'], { type: 'image/png' }))
+  );
+
+  loadRecipe(recipeWithSteps);
+
+  const steps = fixture.nativeElement
+    .querySelectorAll('.recipe-step');
+
+  expect(steps.length).toBe(2);
+
+  expect(steps[0].textContent)
+    .toContain('Prepare dough');
+
+  expect(steps[1].textContent)
+    .toContain('Bake dough');
+
+  expect(steps[0].textContent)
+    .toContain('Priprema bez termičke obrade');
+
+  expect(steps[1].textContent)
+    .toContain('Pečenje');
+
+  expect(steps[1].textContent)
+    .toContain('25 min');
+
+  expect(
+    steps[0].querySelector('.step-duration')
+  ).toBeNull();
+});
+
+it('should hide preparation steps when there are none', () => {
+
+  loadRecipe({
+    ...mockRecipe,
+    steps: []
+  });
+
+  expect(
+    fixture.nativeElement.querySelector('.recipe-steps')
+  ).toBeNull();
+
+  expect(recipeServiceMock.getStepImage)
+    .not.toHaveBeenCalled();
+});
+
+it('should load multiple images for a preparation step', () => {
+
+  recipeServiceMock.getStepImage.mockReturnValue(
+    of(new Blob(['step image'], { type: 'image/png' }))
+  );
+
+  loadRecipe(recipeWithSteps);
+
+  expect(recipeServiceMock.getStepImage)
+    .toHaveBeenCalledWith(1, 1, 0);
+
+  expect(recipeServiceMock.getStepImage)
+    .toHaveBeenCalledWith(1, 1, 1);
+
+  expect(recipeServiceMock.getStepImage)
+    .toHaveBeenCalledTimes(2);
+
+  expect(component.getStepImages(1).length)
+    .toBe(2);
+
+  expect(component.getStepImages(2).length)
+    .toBe(0);
+
+  expect(
+    fixture.nativeElement.querySelectorAll(
+      '.recipe-steps .gallery-item img'
+    ).length
+  ).toBe(2);
+});
+
+it('should display a loading state for pending step images', () => {
+
+  const pendingImage = new Subject<Blob>();
+
+  recipeServiceMock.getStepImage.mockReturnValue(
+    pendingImage.asObservable()
+  );
+
+  loadRecipe(recipeWithSteps);
+
+  expect(component.getStepImages(1)[0].loading)
+    .toBe(true);
+
+  expect(
+    fixture.nativeElement.querySelector('.recipe-steps')
+      .textContent
+  ).toContain('Učitavanje fotografije...');
+
+  pendingImage.complete();
+});
+
+it('should display an error when a step image cannot be loaded', () => {
+
+  recipeServiceMock.getStepImage.mockReturnValue(
+    throwError(() => ({ status: 404 }))
+  );
+
+  loadRecipe(recipeWithSteps);
+
+  expect(component.getStepImages(1)[0].error)
+    .toBe(true);
+
+  expect(component.getStepImages(1)[0].loading)
+    .toBe(false);
+
+  expect(
+    fixture.nativeElement.querySelector('.recipe-steps')
+      .textContent
+  ).toContain('Fotografija nije dostupna.');
+});
+
+it('should clear step images when changing recipes', () => {
+
+  recipeServiceMock.getStepImage.mockReturnValue(
+    of(new Blob(['step image'], { type: 'image/png' }))
+  );
+
+  loadRecipe(recipeWithSteps);
+
+  vi.mocked(URL.revokeObjectURL).mockClear();
+
+  loadRecipe({
+    ...mockRecipe,
+    id: 2,
+    steps: []
+  });
+
+  expect(component.stepImages()).toEqual([]);
+
+  expect(
+    fixture.nativeElement.querySelector('.recipe-steps')
+  ).toBeNull();
+
+  expect(URL.revokeObjectURL)
+    .toHaveBeenCalledTimes(3);
+});
+
+it('should ignore pending step images from the previous recipe', () => {
+
+  const pendingImage = new Subject<Blob>();
+
+  recipeServiceMock.getStepImage.mockReturnValue(
+    pendingImage.asObservable()
+  );
+
+  loadRecipe(recipeWithSteps);
+
+  loadRecipe({
+    ...mockRecipe,
+    id: 2,
+    steps: []
+  });
+
+  pendingImage.next(
+    new Blob(['old image'], { type: 'image/png' })
+  );
+
+  pendingImage.complete();
+
+  expect(component.recipe()?.id).toBe(2);
+
+  expect(component.stepImages()).toEqual([]);
+});
 
 });

@@ -8,9 +8,14 @@ import {
 } from '@angular/core';
 
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormBuilder, Validators } from '@angular/forms';
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  Validators
+} from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { RecipeService } from '../../../core/services/recipe';
@@ -18,6 +23,7 @@ import { RecipeService } from '../../../core/services/recipe';
 import {
   AvailableRecipeIngredient,
   CreateRecipeRequest,
+  PreparationType,
   RecipeAllergen,
   RecipeType
 } from '../../../shared/models/recipe';
@@ -31,6 +37,15 @@ interface SelectedImage {
   file: File;
   previewUrl: string;
 }
+
+type RecipeStepForm = FormGroup<{
+  title: FormControl<string>;
+  description: FormControl<string>;
+  preparationType: FormControl<PreparationType | null>;
+  duration: FormControl<number | null>;
+  images: FormControl<SelectedImage[]>;
+  imageError: FormControl<string>;
+}>;
 
 @Component({
   // eslint-disable-next-line @angular-eslint/prefer-standalone
@@ -193,18 +208,46 @@ export class CreateRecipe {
     )
   });
 
-  constructor() {
+  readonly preparationTypes: {
+  value: PreparationType;
+  label: string;
+}[] = [
+  { value: 'BOILING', label: 'Kuvanje' },
+  { value: 'BAKING', label: 'Pečenje' },
+  { value: 'FRYING', label: 'Prženje' },
+  { value: 'STEWING', label: 'Dinstanje' },
+  { value: 'GRILLING', label: 'Grilovanje' },
+  { value: 'BREADING', label: 'Pohovanje' },
+  { value: 'STEAMING', label: 'Kuvanje na pari' },
+  { value: 'NO_HEAT', label: 'Priprema bez termičke obrade' },
+  { value: 'OTHER', label: 'Ostalo' }
+];
 
-    this.destroyRef.onDestroy(() => {
+readonly stepsForm =
+  this.formBuilder.array<RecipeStepForm>([]);
 
-      this.clearImagePreview();
-      this.clearAdditionalImagePreviews();
-      this.clearVideoPreview();
-    });
+private readonly stepSubscriptions =
+  new Map<RecipeStepForm, Subscription>();
 
-    this.loadRecipeTypes();
-    this.loadIngredients();
-  }
+constructor() {
+
+  this.destroyRef.onDestroy(() => {
+
+    this.clearImagePreview();
+    this.clearAdditionalImagePreviews();
+    this.clearVideoPreview();
+    this.clearStepImagePreviews();
+
+    this.stepSubscriptions.forEach(
+      subscription => subscription.unsubscribe()
+    );
+
+    this.stepSubscriptions.clear();
+  });
+
+  this.loadRecipeTypes();
+  this.loadIngredients();
+}
 
   private loadRecipeTypes(): void {
 
@@ -780,6 +823,16 @@ export class CreateRecipe {
 
       return;
     }
+    if (this.stepsForm.invalid) {
+
+  this.stepsForm.markAllAsTouched();
+
+  this.error.set(
+    'Proveri unete korake pripreme.'
+  );
+
+  return;
+}
 
     if (!this.mediaValid()) {
 
@@ -812,7 +865,15 @@ export class CreateRecipe {
       dietTypeId: values.dietTypeId,
       servings: values.servings,
       preparationTime: values.preparationTime,
-
+      ...(this.stepsForm.length > 0 ? {
+  steps: this.stepsForm.getRawValue().map(step => ({
+    title: step.title.trim(),
+    description: step.description.trim(),
+    preparationType: step.preparationType!,
+    duration: step.duration,
+    images: step.images.map(image => image.file)
+  }))
+} : {}),
       ingredients: this.selectedIngredients().map(item => ({
         ingredientId: item.ingredient.id,
         quantity: item.quantity
@@ -904,4 +965,231 @@ export class CreateRecipe {
       this.router.navigate(['/profile']);
     }
   }
+
+  addStep(): void {
+
+  if (this.saving()) {
+    return;
+  }
+
+  const step: RecipeStepForm = this.formBuilder.group({
+
+    title: this.formBuilder.nonNullable.control('', [
+      Validators.required,
+      Validators.pattern(/\S/),
+      Validators.maxLength(255)
+    ]),
+
+    description: this.formBuilder.nonNullable.control('', [
+      Validators.required,
+      Validators.pattern(/\S/)
+    ]),
+
+    preparationType:
+      this.formBuilder.control<PreparationType | null>(
+        null, Validators.required
+      ),
+
+    duration: this.formBuilder.control<number | null>(null, [
+      Validators.min(1),
+      Validators.max(2147483647),
+      Validators.pattern(/^\d+$/)
+    ]),
+
+    images:
+      this.formBuilder.nonNullable.control<SelectedImage[]>([]),
+
+    imageError:
+      this.formBuilder.nonNullable.control('')
+  });
+
+  const subscription =
+    step.controls.preparationType.valueChanges
+      .subscribe(type => {
+
+        if (this.durationRequired(type)) {
+
+          step.controls.duration.addValidators(
+            Validators.required
+          );
+
+        } else {
+
+          step.controls.duration.removeValidators(
+            Validators.required
+          );
+        }
+
+        step.controls.duration.updateValueAndValidity();
+      });
+
+  this.stepSubscriptions.set(step, subscription);
+
+  this.stepsForm.push(step);
+}
+
+durationRequired(type: PreparationType | null): boolean {
+
+  return type !== null &&
+    type !== 'NO_HEAT' &&
+    type !== 'OTHER';
+}
+
+removeStep(index: number): void {
+
+  if (
+    this.saving() ||
+    index < 0 ||
+    index >= this.stepsForm.length
+  ) {
+    return;
+  }
+
+  const step = this.stepsForm.at(index);
+
+  step.controls.images.value.forEach(image =>
+    URL.revokeObjectURL(image.previewUrl)
+  );
+
+  this.stepSubscriptions.get(step)?.unsubscribe();
+  this.stepSubscriptions.delete(step);
+
+  this.stepsForm.removeAt(index);
+}
+
+moveStep(index: number, direction: -1 | 1): void {
+
+  const target = index + direction;
+
+  if (
+    this.saving() ||
+    index < 0 ||
+    index >= this.stepsForm.length ||
+    target < 0 ||
+    target >= this.stepsForm.length
+  ) {
+    return;
+  }
+
+  const step = this.stepsForm.at(index);
+
+  this.stepsForm.removeAt(index);
+  this.stepsForm.insert(target, step);
+}
+
+onStepImagesSelected(
+  step: RecipeStepForm,
+  event: Event
+): void {
+
+  const input = event.target as HTMLInputElement;
+
+  this.addStepImages(
+    step,
+    Array.from(input.files ?? [])
+  );
+
+  input.value = '';
+}
+
+onStepImagesDrop(
+  step: RecipeStepForm,
+  event: DragEvent
+): void {
+
+  event.preventDefault();
+
+  this.addStepImages(
+    step,
+    Array.from(event.dataTransfer?.files ?? [])
+  );
+}
+
+private addStepImages(
+  step: RecipeStepForm,
+  files: File[]
+): void {
+
+  if (this.saving() || files.length === 0) {
+    return;
+  }
+
+  step.controls.imageError.setValue('');
+
+  for (const file of files) {
+
+    if (file.size === 0) {
+
+      step.controls.imageError.setValue(
+        `Fotografija "${file.name}" je prazna.`
+      );
+
+      return;
+    }
+
+    if (!this.allowedTypes.includes(file.type)) {
+
+      step.controls.imageError.setValue(
+        `Fotografija "${file.name}" mora biti u JPG ili PNG formatu.`
+      );
+
+      return;
+    }
+
+    if (file.size > this.maxFileSize) {
+
+      step.controls.imageError.setValue(
+        `Fotografija "${file.name}" ne sme biti veća od 5 MB.`
+      );
+
+      return;
+    }
+  }
+
+  const images = files.map(file => ({
+    file,
+    previewUrl: URL.createObjectURL(file)
+  }));
+
+  step.controls.images.setValue([
+    ...step.controls.images.value,
+    ...images
+  ]);
+}
+
+removeStepImage(
+  step: RecipeStepForm,
+  index: number
+): void {
+
+  if (this.saving()) {
+    return;
+  }
+
+  const images = step.controls.images.value;
+  const image = images[index];
+
+  if (!image) {
+    return;
+  }
+
+  URL.revokeObjectURL(image.previewUrl);
+
+  step.controls.images.setValue(
+    images.filter((_, imageIndex) => imageIndex !== index)
+  );
+
+  step.controls.imageError.setValue('');
+}
+
+private clearStepImagePreviews(): void {
+
+  for (const step of this.stepsForm.controls) {
+
+    for (const image of step.controls.images.value) {
+
+      URL.revokeObjectURL(image.previewUrl);
+    }
+  }
+}
 }

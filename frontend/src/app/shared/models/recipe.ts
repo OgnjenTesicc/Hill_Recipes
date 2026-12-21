@@ -51,6 +51,35 @@ export interface RecipeIngredientResponse {
   textColor: string | null;
 }
 
+export type PreparationType =
+  | 'BOILING'
+  | 'BAKING'
+  | 'FRYING'
+  | 'STEWING'
+  | 'GRILLING'
+  | 'BREADING'
+  | 'STEAMING'
+  | 'NO_HEAT'
+  | 'OTHER';
+
+export interface RecipeStepRequest {
+  title: string;
+  description: string;
+  preparationType: PreparationType;
+  duration: number | null;
+  images: File[];
+}
+
+export interface RecipeStepResponse {
+  id: number;
+  stepOrder: number;
+  title: string;
+  description: string;
+  preparationType: PreparationType;
+  duration: number | null;
+  imageUrls: string[];
+}
+
 export interface CreateRecipeRequest {
   name: string;
   mealTypeId: number;
@@ -59,6 +88,7 @@ export interface CreateRecipeRequest {
   servings: number;
   preparationTime: number;
   ingredients?: RecipeIngredientRequest[];
+  steps?: RecipeStepRequest[];
   originCountry?: string;
   originRegion?: string;
   originCity?: string;
@@ -110,4 +140,5 @@ export interface RecipeDetailsResponse {
   additionalImageUrls: string[];
   videoUrl: string | null;
   uploadedVideoUrl: string | null;
+  steps?: RecipeStepResponse[];
 }
