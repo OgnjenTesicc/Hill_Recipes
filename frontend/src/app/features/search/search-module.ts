@@ -6,11 +6,13 @@ import { MatSelectModule } from '@angular/material/select';
 
 import { SearchRoutingModule } from './search-routing-module';
 import { SharedModule } from '../../shared/shared-module';
+import { IngredientSearchPage } from './ingredient-search-page/ingredient-search-page';
 import { SearchPage } from './search-page/search-page';
+import { IngredientPicker } from '../../shared/ingredient-picker/ingredient-picker';
 import { RecipeCard } from '../../shared/recipe-card/recipe-card';
 
 @NgModule({
-  declarations: [SearchPage],
+  declarations: [SearchPage, IngredientSearchPage],
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -19,6 +21,7 @@ import { RecipeCard } from '../../shared/recipe-card/recipe-card';
     SearchRoutingModule,
     SharedModule,
     RecipeCard,
+    IngredientPicker,
   ],
 })
 export class SearchModule {}
