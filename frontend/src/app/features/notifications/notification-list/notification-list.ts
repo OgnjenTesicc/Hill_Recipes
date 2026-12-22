@@ -7,7 +7,12 @@ import { AuthService } from '../../../core/services/auth';
 import { NotificationService } from '../../../core/services/notification';
 import { notificationTarget } from '../../../core/services/notification-target';
 import { NotificationSocketService } from '../../../core/services/notification-socket';
-import { AppNotification, NOTIFICATION_TYPE_LABELS } from '../../../shared/models/notification';
+import {
+  ADMIN_NOTIFICATION_KINDS,
+  AppNotification,
+  NOTIFICATION_TYPE_LABELS,
+  USER_NOTIFICATION_KINDS,
+} from '../../../shared/models/notification';
 
 // "Obaveštenja" page: all notifications of the logged in user, the newest first.
 // Read and unread notifications look different.
@@ -33,6 +38,9 @@ export class NotificationList implements OnInit {
   readonly updatingId = signal<number | null>(null);
 
   readonly typeLabels = NOTIFICATION_TYPE_LABELS;
+  // The administrator and the regular user get their own view of the page.
+  readonly isAdmin = this.auth.isAdmin();
+  readonly kinds = this.isAdmin ? ADMIN_NOTIFICATION_KINDS : USER_NOTIFICATION_KINDS;
 
   ngOnInit(): void {
     this.load();

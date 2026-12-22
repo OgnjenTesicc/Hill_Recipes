@@ -1,6 +1,20 @@
 <section class="notifications">
-  <h1>Obaveštenja</h1>
-  <p class="subtitle">Sve što se dešavalo oko vašeg naloga, najnovije prvo.</p>
+  @if (isAdmin) {
+    <h1>Administratorska obaveštenja</h1>
+    <p class="subtitle">Nove prijave i predlozi koje treba obraditi, najnovije prvo.</p>
+  } @else {
+    <h1>Obaveštenja</h1>
+    <p class="subtitle">Sve što se dešavalo oko vašeg naloga, najnovije prvo.</p>
+  }
+
+  <dl class="kinds">
+    @for (kind of kinds; track kind.type) {
+      <div class="kind">
+        <dt><span class="chip">{{ typeLabels[kind.type] }}</span></dt>
+        <dd>{{ kind.description }}</dd>
+      </div>
+    }
+  </dl>
 
   @if (loading()) {
     <p class="status-message">Učitavanje obaveštenja...</p>
