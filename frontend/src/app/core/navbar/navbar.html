@@ -12,6 +12,7 @@
     <a routerLink="/shopping-lists" routerLinkActive="active">Liste za kupovinu</a>
     @if (!auth.isAdmin()) {
       <a routerLink="/category-proposals" routerLinkActive="active">Predlog kategorije</a>
+      <a routerLink="/reports" routerLinkActive="active">Moje prijave</a>
     }
     @if (auth.isAdmin()) {
       <a class="navbar-admin" routerLink="/admin" routerLinkActive="active">Admin</a>
