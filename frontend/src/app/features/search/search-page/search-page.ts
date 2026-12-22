@@ -1,8 +1,8 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { catchError, forkJoin, map, of, shareReplay, Subscription, switchMap } from 'rxjs';
 
 import { RecipeService } from '../../../core/services/recipe';
@@ -16,9 +16,22 @@ export const SEARCH_TIME_MAX_VALUE = 9999;
 
 type TimeUnit = 'MIN' | 'HOUR';
 
-// Search by recipe name and preparation time. The text, the time limits (in
-// minutes) and the page are kept in the address
-// (?q=pita&minTime=10&maxTime=120&page=1), so the browser back button and a page refresh work.
+type ListFilterKey = 'mealTypes' | 'dishTypes' | 'dietTypes' | 'withoutAllergens';
+
+interface FilterOption {
+  id: number;
+  name: string;
+}
+
+interface AppliedFilter {
+  key: ListFilterKey;
+  id: number;
+  label: string;
+}
+
+// Search by recipe name, preparation time, types and allergens. Everything is
+// kept in the address (?q=pita&minTime=10&maxTime=120&dishTypes=2,5&page=1), so
+// the browser back button and a page refresh work.
 @Component({
   // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
@@ -43,21 +56,56 @@ export class SearchPage {
   readonly minTime = this.createTimeLimit();
   readonly maxTime = this.createTimeLimit();
 
+  // Filters whose values are chosen from the lists of the server.
+  readonly listFilters: { key: ListFilterKey; label: string; control: FormControl<number[]> }[] = [
+    { key: 'mealTypes', label: 'Tip obroka', control: this.createListControl() },
+    { key: 'dishTypes', label: 'Tip jela', control: this.createListControl() },
+    { key: 'dietTypes', label: 'Tip ishrane', control: this.createListControl() },
+    { key: 'withoutAllergens', label: 'Bez alergena', control: this.createListControl() },
+  ];
+  readonly options = signal<Record<ListFilterKey, FilterOption[]>>({
+    mealTypes: [],
+    dishTypes: [],
+    dietTypes: [],
+    withoutAllergens: [],
+  });
+
+  // Filters of the shown results. Each one can be removed on its own.
+  private readonly applied = signal<RecipeSearchFilters | null>(null);
+  readonly appliedFilters = computed<AppliedFilter[]>(() => {
+    const filters = this.applied();
+    if (!filters) {
+      return [];
+    }
+    return this.listFilters.flatMap(({ key }) =>
+      this.options()[key]
+        .filter(option => filters[key].includes(option.id))
+        .map(option => ({
+          key,
+          id: option.id,
+          label: key === 'withoutAllergens' ? `bez: ${option.name}` : option.name,
+        })),
+    );
+  });
+
   readonly recipes = signal<RecipeSummary[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
   // Text that was searched for (shown in the "nothing found" message).
   readonly searchedText = signal('');
   readonly searchedByTime = signal(false);
+  readonly searchedByLists = signal(false);
   readonly searched = signal(false);
   readonly page = signal(0);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
 
-  // Dish and diet names are loaded once and reused for every search.
-  private readonly types$ = forkJoin({
+  // The lists are loaded once and reused for every search.
+  private readonly lists$ = forkJoin({
+    mealTypes: this.recipeService.getRecipeTypes('MEAL'),
     dishTypes: this.recipeService.getRecipeTypes('DISH'),
     dietTypes: this.recipeService.getRecipeTypes('DIET'),
+    withoutAllergens: this.searchService.getAllergens(),
   }).pipe(shareReplay(1));
 
   private searchSubscription?: Subscription;
@@ -78,7 +126,15 @@ export class SearchPage {
       this.nameControl.setValue(text);
       this.showTimeLimit(this.minTime, minTime);
       this.showTimeLimit(this.maxTime, maxTime);
-      this.runSearch({ name: text.trim(), minTime, maxTime }, Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 0);
+
+      const lists = this.parseLists(params);
+      for (const { key, control } of this.listFilters) {
+        control.setValue(lists[key]);
+      }
+
+      const filters = { name: text.trim(), minTime, maxTime, ...lists };
+      this.applied.set(filters);
+      this.runSearch(filters, Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 0);
     });
   }
 
@@ -101,8 +157,22 @@ export class SearchPage {
         q: text || null,
         minTime: this.toMinutes(this.minTime),
         maxTime: this.toMinutes(this.maxTime),
+        ...Object.fromEntries(
+          this.listFilters.map(({ key, control }) => [key, this.toAddress(control.value)]),
+        ),
         page: null,
       },
+    });
+  }
+
+  // Removes one chosen value and searches again.
+  removeFilter(filter: AppliedFilter): void {
+    const left = (this.applied()?.[filter.key] ?? []).filter(id => id !== filter.id);
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: { [filter.key]: this.toAddress(left), page: null },
     });
   }
 
@@ -145,6 +215,44 @@ export class SearchPage {
       }
     }
     return `${count} ${word} pronađeno`;
+  }
+
+  // Shown when no recipe satisfies the search.
+  nothingFoundText(): string {
+    const name = this.searchedText();
+
+    if (this.searchedByLists()) {
+      return name
+        ? `Nije pronađen nijedan recept za "${name}" uz izabrane filtere.`
+        : 'Nema recepata za izabrane filtere.';
+    }
+
+    const time = this.searchedByTime() ? ' u zadatom vremenu pripreme' : '';
+    return name ? `Nije pronađen nijedan recept za "${name}"${time}.` : `Nema recepata${time}.`;
+  }
+
+  private createListControl(): FormControl<number[]> {
+    return new FormControl<number[]>([], { nonNullable: true });
+  }
+
+  // "2,5" in the address. An empty list is left out of it.
+  private toAddress(ids: number[]): string | null {
+    return ids.length > 0 ? ids.join(',') : null;
+  }
+
+  private parseLists(params: ParamMap): Record<ListFilterKey, number[]> {
+    return {
+      mealTypes: this.parseIds(params.get('mealTypes')),
+      dishTypes: this.parseIds(params.get('dishTypes')),
+      dietTypes: this.parseIds(params.get('dietTypes')),
+      withoutAllergens: this.parseIds(params.get('withoutAllergens')),
+    };
+  }
+
+  // Anything in the address that is not an id is ignored.
+  private parseIds(text: string | null): number[] {
+    const ids = (text ?? '').split(',').filter(part => /^\d{1,15}$/.test(part));
+    return [...new Set(ids.map(Number))];
   }
 
   private createTimeLimit() {
@@ -192,10 +300,12 @@ export class SearchPage {
 
     this.searchSubscription = forkJoin({
       result: this.searchService.search(filters, page, SEARCH_PAGE_SIZE),
-      types: this.types$,
+      lists: this.lists$,
     })
       .pipe(
-        switchMap(({ result, types }) => {
+        switchMap(({ result, lists }) => {
+          this.options.set(lists);
+
           if (result.content.length === 0) {
             return of({ result, items: [] });
           }
@@ -209,9 +319,9 @@ export class SearchPage {
               servings: recipe.servings,
               authorUsername: recipe.authorUsername,
               recipeType:
-                types.dishTypes.find(type => type.id === recipe.dishTypeId)?.name ?? 'Nepoznat tip',
+                lists.dishTypes.find(type => type.id === recipe.dishTypeId)?.name ?? 'Nepoznat tip',
               diet:
-                types.dietTypes.find(type => type.id === recipe.dietTypeId)?.name ?? 'Nepoznat tip',
+                lists.dietTypes.find(type => type.id === recipe.dietTypeId)?.name ?? 'Nepoznat tip',
               averageRating: null,
               ratingCount: 0,
               createdAt: recipe.createdAt,
@@ -250,6 +360,7 @@ export class SearchPage {
     );
     this.searchedText.set(filters.name);
     this.searchedByTime.set(filters.minTime !== null || filters.maxTime !== null);
+    this.searchedByLists.set(this.listFilters.some(({ key }) => filters[key].length > 0));
     this.searched.set(true);
     this.page.set(result.page);
     this.totalPages.set(result.totalPages);
