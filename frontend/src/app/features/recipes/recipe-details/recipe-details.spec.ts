@@ -12,6 +12,8 @@ import { RecipeDetails } from './recipe-details';
 import { RecipeService } from '../../../core/services/recipe';
 import { AuthService } from '../../../core/services/auth';
 import { RecipeDetailsResponse } from '../../../shared/models/recipe';
+import { ReportButton } from '../../../shared/report-button/report-button';
+import { ReportDialog } from '../../../shared/report-dialog/report-dialog';
 
 describe('RecipeDetails', () => {
 
@@ -142,7 +144,7 @@ describe('RecipeDetails', () => {
 
     await TestBed.configureTestingModule({
       declarations: [RecipeDetails],
-      imports: [CommonModule, MatButtonModule],
+      imports: [CommonModule, MatButtonModule, ReportButton],
       providers: [
         { provide: Router, useValue: routerMock },
         { provide: AuthService, useValue: authMock },
@@ -183,6 +185,37 @@ describe('RecipeDetails', () => {
 
     fixture.detectChanges();
   }
+
+  it('should open the report form for the shown recipe', () => {
+
+    dialogMock.open.mockReturnValue({ afterClosed: () => of(false) });
+
+    loadRecipe({ ...mockRecipe, id: 5, name: 'Gulas', authorUsername: 'another-user' });
+
+    fixture.nativeElement
+      .querySelector('app-report-button button')
+      .click();
+
+    expect(dialogMock.open).toHaveBeenCalledWith(
+      ReportDialog,
+      expect.objectContaining({
+        data: {
+          contentType: 'RECIPE',
+          contentId: 5,
+          contentLabel: 'Gulas (recept)'
+        }
+      })
+    );
+  });
+
+  it('should hide the report button from the author of the recipe', () => {
+
+    expect(component.isOwnRecipe()).toBe(true);
+
+    expect(
+      fixture.nativeElement.querySelector('app-report-button')
+    ).toBeNull();
+  });
 
   it('should show edit and delete buttons only to the author', () => {
 
