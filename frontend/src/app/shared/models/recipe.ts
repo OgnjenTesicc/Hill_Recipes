@@ -130,6 +130,21 @@ export interface RecipePageResponse {
   last: boolean;
 }
 
+// A recipe compared with the ingredients that the user has.
+export interface RecipeAnalysis {
+  recipe: RecipeResponse;
+  missingCount: number;
+  missingIngredients: string[];
+}
+
+export interface RecipeAnalysisPage {
+  content: RecipeAnalysis[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface RecipeDetailsResponse {
   id: number;
   name: string;

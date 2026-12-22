@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { API_URL } from '../api';
 import { Allergen } from '../../shared/models/allergen';
-import { RecipePageResponse } from '../../shared/models/recipe';
+import { RecipeAnalysisPage, RecipePageResponse } from '../../shared/models/recipe';
 
 // All filters are optional. Time limits are in minutes; null means that the
 // limit is not set. The lists hold ids and an empty one means no filter.
@@ -38,6 +38,18 @@ export class RecipeSearchService {
     }
 
     return this.http.get<RecipePageResponse>(`${API_URL}/recipes/search`, { params });
+  }
+
+  // Recipes that lack at most maxMissing of the given ingredients. The ones
+  // that can be made at once come first. One page.
+  analyze(ingredientIds: number[], maxMissing: number, page = 0, size = 12): Observable<RecipeAnalysisPage> {
+    const params = new HttpParams()
+      .set('ingredients', ingredientIds.join(','))
+      .set('maxMissing', maxMissing)
+      .set('page', page)
+      .set('size', size);
+
+    return this.http.get<RecipeAnalysisPage>(`${API_URL}/recipes/analysis`, { params });
   }
 
   getAllergens(): Observable<Allergen[]> {

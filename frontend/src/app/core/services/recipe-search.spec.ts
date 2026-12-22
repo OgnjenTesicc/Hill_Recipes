@@ -73,6 +73,17 @@ describe('RecipeSearchService', () => {
     req.flush({ content: [], page: 0, size: 12, totalElements: 0, totalPages: 0, last: true });
   });
 
+  it('sends the chosen ingredients and the limit to the analysis', () => {
+    service.analyze([3, 8], 2, 1, 6).subscribe();
+
+    const req = httpMock.expectOne(r => r.url === `${API_URL}/recipes/analysis`);
+    expect(req.request.params.get('ingredients')).toBe('3,8');
+    expect(req.request.params.get('maxMissing')).toBe('2');
+    expect(req.request.params.get('page')).toBe('1');
+    expect(req.request.params.get('size')).toBe('6');
+    req.flush({ content: [], page: 1, size: 6, totalElements: 0, totalPages: 0 });
+  });
+
   it('loads the allergens from the server', () => {
     let names: string[] = [];
     service.getAllergens().subscribe(allergens => (names = allergens.map(a => a.name)));
