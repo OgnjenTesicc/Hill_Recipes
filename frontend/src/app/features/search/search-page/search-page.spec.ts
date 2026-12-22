@@ -370,4 +370,59 @@ describe('SearchPage', () => {
     expect(control('dishTypes').value).toEqual([]);
     expect(chips().length).toBe(0);
   });
+
+  const clearButton = () =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.clear-filters');
+
+  it('sends the name and all filters together in one request', async () => {
+    await setup(
+      { q: 'posni', maxTime: '30', mealTypes: '1', dishTypes: '5', dietTypes: '3', withoutAllergens: '7' },
+      page([recipe(1, 'Posni sendvič')]),
+    );
+
+    expect(searchService.search).toHaveBeenCalledTimes(1);
+    expect(searchService.search).toHaveBeenCalledWith(
+      {
+        name: 'posni',
+        minTime: null,
+        maxTime: 30,
+        mealTypes: [1],
+        dishTypes: [5],
+        dietTypes: [3],
+        withoutAllergens: [7],
+      },
+      0,
+      12,
+    );
+  });
+
+  it('removes all filters at once and keeps the name', async () => {
+    await setup({ q: 'pita', maxTime: '30', dishTypes: '2', withoutAllergens: '7', page: '1' }, page([]));
+
+    clearButton()?.click();
+
+    expect(navigate.mock.calls[0][1].queryParams).toEqual({ q: 'pita' });
+    expect(component.maxTime.value.value).toBeNull();
+    expect(control('dishTypes').value).toEqual([]);
+    expect(control('withoutAllergens').value).toEqual([]);
+  });
+
+  it('empties the filters that were entered but not searched with', async () => {
+    await setup({}, page([]));
+    control('dietTypes').setValue([3]);
+
+    component.clearFilters();
+
+    expect(control('dietTypes').value).toEqual([]);
+    expect(component.hasFilters()).toBe(false);
+  });
+
+  it('shows the button only when there is a filter', async () => {
+    await setup({ q: 'pita' }, page([]));
+    expect(clearButton()).toBeNull();
+
+    params.next(convertToParamMap({ q: 'pita', minTime: '10' }));
+    await fixture.whenStable();
+    expect(clearButton()).not.toBeNull();
+  });
 });
