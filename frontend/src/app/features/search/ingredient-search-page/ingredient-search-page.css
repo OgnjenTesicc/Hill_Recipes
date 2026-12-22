@@ -19,3 +19,89 @@ h1 {
   margin: 0;
   color: var(--app-muted);
 }
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+.missing-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.missing-limit input {
+  width: 100px;
+  height: 44px;
+  padding: 0 16px;
+  border: 2px solid #d9c7b0;
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: 600 15px 'Nunito', system-ui, sans-serif;
+}
+
+.missing-limit input:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.error-message {
+  margin: 0;
+  color: var(--app-error);
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 20px;
+}
+
+.missing-ingredients {
+  margin: 8px 4px 0;
+  font-size: 14px;
+  color: var(--app-muted);
+}
+
+.missing-ingredients strong {
+  color: var(--app-text);
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-info {
+  font-weight: 700;
+  color: var(--app-muted);
+}
+
+.page-button {
+  height: 40px;
+  padding: 0 20px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-primary);
+  font: 800 14px 'Nunito', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.page-button:hover:not(:disabled) {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.page-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
