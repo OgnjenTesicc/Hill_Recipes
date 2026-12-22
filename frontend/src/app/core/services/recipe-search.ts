@@ -3,21 +3,26 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { API_URL } from '../api';
+import { Allergen } from '../../shared/models/allergen';
 import { RecipePageResponse } from '../../shared/models/recipe';
 
-// Time limits are in minutes; null means that the limit is not set.
+// All filters are optional. Time limits are in minutes; null means that the
+// limit is not set. The lists hold ids and an empty one means no filter.
 export interface RecipeSearchFilters {
   name: string;
   minTime: number | null;
   maxTime: number | null;
+  mealTypes: number[];
+  dishTypes: number[];
+  dietTypes: number[];
+  withoutAllergens: number[];
 }
 
 @Service()
 export class RecipeSearchService {
   private http = inject(HttpClient);
 
-  // Recipes whose name contains the given text (any letter case) and whose
-  // preparation time is between the limits. One page.
+  // One page of the recipes that satisfy all the given filters.
   search(filters: RecipeSearchFilters, page = 0, size = 12): Observable<RecipePageResponse> {
     let params = new HttpParams().set('name', filters.name).set('page', page).set('size', size);
     if (filters.minTime !== null) {
@@ -26,7 +31,16 @@ export class RecipeSearchService {
     if (filters.maxTime !== null) {
       params = params.set('maxTime', filters.maxTime);
     }
+    for (const key of ['mealTypes', 'dishTypes', 'dietTypes', 'withoutAllergens'] as const) {
+      if (filters[key].length > 0) {
+        params = params.set(key, filters[key].join(','));
+      }
+    }
 
     return this.http.get<RecipePageResponse>(`${API_URL}/recipes/search`, { params });
+  }
+
+  getAllergens(): Observable<Allergen[]> {
+    return this.http.get<Allergen[]>(`${API_URL}/lists/allergens`);
   }
 }

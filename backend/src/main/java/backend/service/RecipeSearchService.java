@@ -10,8 +10,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.RecipePageResponse;
 import backend.dto.RecipeResponse;
+import backend.dto.RecipeSearchFilters;
 import backend.entity.Recipe;
 import backend.repository.RecipeRepository;
+import backend.repository.RecipeSearchSpecification;
 
 @Service
 public class RecipeSearchService {
@@ -26,25 +28,26 @@ public class RecipeSearchService {
     }
 
     /**
-     * Searches recipes by name and preparation time. The name only has to
-     * contain the given text (any letter case). An empty text matches all names.
-     * The time limits are in minutes and both are optional (null = no limit).
-     * The newest recipes come first.
+     * Searches recipes by name, preparation time, types and allergens. The name
+     * only has to contain the given text (any letter case). A recipe matches a
+     * type filter when it has any of the chosen types, and the allergen filter
+     * when it contains none of the chosen allergens. The newest recipes come first.
      */
     @Transactional(readOnly = true)
-    public RecipePageResponse search(String name, Integer minTime, Integer maxTime, int page, int size) {
+    public RecipePageResponse search(RecipeSearchFilters filters, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Neispravni parametri paginacije.");
         }
 
-        String text = name == null ? "" : name.trim();
-        if (text.length() > MAX_NAME_LENGTH) {
+        if (filters.name().length() > MAX_NAME_LENGTH) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Naziv za pretragu može imati najviše " + MAX_NAME_LENGTH + " karaktera.");
         }
 
+        Integer minTime = filters.minTime();
+        Integer maxTime = filters.maxTime();
         if ((minTime != null && minTime < 0) || (maxTime != null && maxTime < 0)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Vreme pripreme ne može biti negativno.");
@@ -54,16 +57,11 @@ public class RecipeSearchService {
                     HttpStatus.BAD_REQUEST, "Minimalno vreme ne može biti veće od maksimalnog.");
         }
 
-        // A missing limit is replaced with a value that lets every recipe through.
-        int from = minTime == null ? 0 : minTime;
-        int to = maxTime == null ? Integer.MAX_VALUE : maxTime;
-
         PageRequest pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
 
         Page<RecipeResponse> recipes = recipeRepository
-                .findByRemovedFalseAndNameContainingIgnoreCaseAndPreparationTimeBetween(
-                        text, from, to, pageable)
+                .findAll(RecipeSearchSpecification.matching(filters), pageable)
                 .map(RecipeSearchService::toResponse);
 
         return new RecipePageResponse(
