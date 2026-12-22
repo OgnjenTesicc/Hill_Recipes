@@ -43,6 +43,19 @@ describe('Navbar', () => {
     }
   });
 
+  it('shows the link to the own reports to regular users', async () => {
+    setToken('USER');
+    const el = await create();
+    const link = el.querySelector('.navbar-links a[href="/reports"]');
+    expect(link?.textContent).toContain('Moje prijave');
+  });
+
+  it('hides the link to the own reports from administrators', async () => {
+    setToken('ADMIN');
+    const el = await create();
+    expect(el.querySelector('a[href="/reports"]')).toBeNull();
+  });
+
   it('hides the Admin item from regular users', async () => {
     setToken('USER');
     const el = await create();
