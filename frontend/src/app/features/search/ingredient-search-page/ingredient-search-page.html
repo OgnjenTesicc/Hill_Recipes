@@ -1,0 +1,13 @@
+<section class="ingredient-search-page">
+  <h1>Pretraga prema namirnicama</h1>
+  <p class="page-note">Izaberite namirnice koje imate.</p>
+
+  <app-ingredient-picker
+    [selectedIds]="selectedIds()"
+    (selectedIdsChange)="onSelectionChange($event)"
+  />
+
+  @if (selectedIds().length === 0) {
+    <p class="status-message">Još niste izabrali nijednu namirnicu.</p>
+  }
+</section>
