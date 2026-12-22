@@ -73,7 +73,7 @@ public class RecipeSearchService {
                 recipes.isLast());
     }
 
-    private static RecipeResponse toResponse(Recipe recipe) {
+    static RecipeResponse toResponse(Recipe recipe) {
         return new RecipeResponse(
                 recipe.getId(),
                 recipe.getName(),
