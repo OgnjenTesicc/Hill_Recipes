@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
@@ -24,9 +27,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import backend.dto.CreateReportRequest;
 import backend.dto.ReportResponse;
+import backend.entity.NotificationType;
 import backend.entity.Report;
 import backend.entity.ReportContentType;
 import backend.entity.ReportStatus;
+import backend.entity.Role;
 import backend.entity.User;
 import backend.repository.ReportRepository;
 import backend.repository.UserRepository;
@@ -39,6 +44,9 @@ public class ReportServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private ReportService reportService;
@@ -123,6 +131,73 @@ public class ReportServiceTest {
                 () -> reportService.createReport("marko", request("Spam", null)));
 
         verify(reportRepository, never()).save(any(Report.class));
+        verifyNoInteractions(notificationService);
+    }
+
+    private static User userWithRole(String username, String roleName, boolean active) {
+        Role role = new Role();
+        role.setName(roleName);
+
+        User user = new User();
+        user.setUsername(username);
+        user.setRole(role);
+        user.setActive(active);
+        return user;
+    }
+
+    private static CreateReportRequest recipeRequest() {
+        CreateReportRequest request = request("Spam", null);
+        request.setContentType(ReportContentType.RECIPE);
+        return request;
+    }
+
+    @Test
+    public void createReportNotifiesEveryActiveAdministratorOnly() {
+        User marko = userWithRole("marko", "USER", true);
+        User ana = userWithRole("ana", "USER", true);
+        User admin = userWithRole("admin", "ADMIN", true);
+        User secondAdmin = userWithRole("admin2", "ADMIN", true);
+        User inactiveAdmin = userWithRole("admin3", "ADMIN", false);
+        when(userRepository.findByUsername("marko")).thenReturn(Optional.of(marko));
+        when(userRepository.findAll()).thenReturn(List.of(marko, ana, admin, secondAdmin, inactiveAdmin));
+        saveReturnsSameReport();
+
+        reportService.createReport("marko", recipeRequest());
+
+        String message = "Korisnik marko je prijavio recept.";
+        verify(notificationService).send(admin, NotificationType.REPORT, message, 7L);
+        verify(notificationService).send(secondAdmin, NotificationType.REPORT, message, 7L);
+        verifyNoMoreInteractions(notificationService);
+    }
+
+    @Test
+    public void createReportSucceedsWhenANotificationFails() {
+        User marko = userWithRole("marko", "USER", true);
+        User admin = userWithRole("admin", "ADMIN", true);
+        User secondAdmin = userWithRole("admin2", "ADMIN", true);
+        when(userRepository.findByUsername("marko")).thenReturn(Optional.of(marko));
+        when(userRepository.findAll()).thenReturn(List.of(marko, admin, secondAdmin));
+        saveReturnsSameReport();
+        when(notificationService.send(eq(admin), any(NotificationType.class), any(String.class), eq(7L)))
+                .thenThrow(new IllegalStateException("Notification failed"));
+
+        ReportResponse response = reportService.createReport("marko", recipeRequest());
+
+        assertEquals(7L, response.id());
+        assertEquals(ReportStatus.NEW, response.status());
+        verify(notificationService).send(eq(secondAdmin), eq(NotificationType.REPORT), any(String.class), eq(7L));
+    }
+
+    @Test
+    public void createReportSucceedsWhenAdministratorsCannotBeLoaded() {
+        when(userRepository.findByUsername("marko")).thenReturn(Optional.of(activeUser()));
+        when(userRepository.findAll()).thenThrow(new IllegalStateException("Users not available"));
+        saveReturnsSameReport();
+
+        ReportResponse response = reportService.createReport("marko", recipeRequest());
+
+        assertEquals(7L, response.id());
+        verifyNoInteractions(notificationService);
     }
 
     private static Report storedReport(Long id, String ownerUsername, ReportStatus status) {

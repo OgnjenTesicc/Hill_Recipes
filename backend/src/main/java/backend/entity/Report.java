@@ -54,6 +54,17 @@ public class Report {
     public Report() {
     }
 
+    /** Creates a new report that waits for a decision. */
+    public Report(User reporter, ReportContentType contentType, Long contentId, String reason, String description) {
+        this.reporter = reporter;
+        this.contentType = contentType;
+        this.contentId = contentId;
+        this.reason = reason;
+        this.description = description;
+        this.status = ReportStatus.NEW;
+        this.createdAt = LocalDateTime.now();
+    }
+
     public Long getId() {
         return id;
     }
