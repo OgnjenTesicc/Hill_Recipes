@@ -63,6 +63,22 @@ describe('NotificationList', () => {
     expect(items()[1].textContent).toContain('Prva poruka');
   });
 
+  it('shows the user view with the description of each kind of notification', async () => {
+    await setup([]);
+
+    expect(text()).not.toContain('Administratorska obaveštenja');
+    expect(text()).toContain('Rok trajanja');
+    expect(text()).toContain('Namirnici uskoro ističe rok trajanja.');
+  });
+
+  it('shows the administrator view with reports and proposals only', async () => {
+    await setup([], true);
+
+    expect(text()).toContain('Administratorska obaveštenja');
+    expect(text()).toContain('Nova prijava sadržaja koju treba obraditi.');
+    expect(text()).not.toContain('Rok trajanja');
+  });
+
   it('shows the type, the date and the time of a notification', async () => {
     await setup([notification(1, 'Prijava je prihvaćena', false)]);
 
