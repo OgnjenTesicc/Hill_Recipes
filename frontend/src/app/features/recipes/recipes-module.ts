@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 
 import { RecipesRoutingModule } from './recipes-routing-module';
 import { SharedModule } from '../../shared/shared-module';
+import { ReportButton } from '../../shared/report-button/report-button';
 import { CreateRecipe } from './create-recipe/create-recipe';
 import { RecipeDetails } from './recipe-details/recipe-details';
 
@@ -19,6 +20,7 @@ import { RecipeDetails } from './recipe-details/recipe-details';
     CommonModule,
     RecipesRoutingModule,
     SharedModule,
+    ReportButton,
     ReactiveFormsModule,
     MatStepperModule,
     MatButtonModule,

@@ -53,6 +53,10 @@
             <p class="error-message" role="alert">{{ deleteError() }}</p>
           }
 
+        } @else {
+
+          <app-report-button style="display: block; margin-top: 20px;" contentType="RECIPE" [contentId]="r.id" [contentLabel]="r.name + ' (recept)'" />
+
         }
 
       </header>
