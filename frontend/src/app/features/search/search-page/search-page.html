@@ -66,6 +66,10 @@
         </mat-form-field>
       }
     </div>
+
+    @if (hasFilters()) {
+      <button type="button" class="clear-filters" (click)="clearFilters()">Poništi sve filtere</button>
+    }
   </form>
 
   @if (appliedFilters().length > 0) {

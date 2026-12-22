@@ -165,6 +165,38 @@ export class SearchPage {
     });
   }
 
+  // True when any filter is entered or applied. The name is not a filter.
+  hasFilters(): boolean {
+    const applied = this.applied();
+    return (
+      this.minTime.value.value !== null ||
+      this.maxTime.value.value !== null ||
+      this.listFilters.some(({ control }) => control.value.length > 0) ||
+      (!!applied &&
+        (applied.minTime !== null ||
+          applied.maxTime !== null ||
+          this.listFilters.some(({ key }) => applied[key].length > 0)))
+    );
+  }
+
+  // Removes all filters at once and searches again. The name stays.
+  clearFilters(): void {
+    // The fields are emptied here too, because the address does not change when
+    // the filters were only entered and not searched with.
+    for (const limit of [this.minTime, this.maxTime]) {
+      limit.value.setValue(null);
+      limit.unit.setValue('MIN');
+    }
+    for (const { control } of this.listFilters) {
+      control.setValue([]);
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: this.applied()?.name || null },
+    });
+  }
+
   // Removes one chosen value and searches again.
   removeFilter(filter: AppliedFilter): void {
     const left = (this.applied()?.[filter.key] ?? []).filter(id => id !== filter.id);

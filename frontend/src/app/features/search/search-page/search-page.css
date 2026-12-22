@@ -115,6 +115,27 @@ h1 {
   gap: 12px;
 }
 
+.clear-filters {
+  height: 40px;
+  padding: 0 20px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-primary);
+  font: 800 14px 'Nunito', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.clear-filters:hover {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.clear-filters:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
 .applied-filters {
   display: flex;
   flex-wrap: wrap;

@@ -213,4 +213,18 @@ public class RecipeSearchIntegrationTest {
         assertEquals(List.of("Plain sandwich", "Slow soup"),
                 search("", null, null, List.of(), List.of(), List.of(), List.of(peanuts, milk)));
     }
+
+    @Test
+    public void allFiltersWorkTogether() {
+        // sandwich + fasting + breakfast + up to 30 minutes + without peanuts
+        assertEquals(List.of("Plain sandwich"),
+                search("sandwich ", null, 30, List.of(breakfast), List.of(sandwich), List.of(fasting),
+                        List.of(peanuts)));
+    }
+
+    @Test
+    public void recipeThatFailsOneOfTheFiltersIsNotFound() {
+        assertEquals(List.of(),
+                search("", null, 30, List.of(breakfast), List.of(soup), List.of(fasting), List.of()));
+    }
 }
