@@ -1,0 +1,297 @@
+.proposal-list {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.back-link {
+  color: var(--app-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.list-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.list-switch a {
+  padding: 8px 20px;
+  border: 2px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.list-switch a.active {
+  border-color: var(--app-primary);
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.status-message {
+  text-align: center;
+  color: var(--app-muted);
+}
+
+.error-message {
+  text-align: center;
+  color: var(--app-error);
+}
+
+.error-text {
+  color: var(--app-error);
+}
+
+.muted {
+  color: var(--app-muted);
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fcefd3;
+  color: #6b4400;
+  font-weight: 700;
+}
+
+.table-card {
+  overflow-x: auto;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+}
+
+table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--app-border);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border);
+  font-weight: 600;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+tr.selected td {
+  background: var(--app-bg, #faf6ee);
+}
+
+.proposal-name {
+  font-weight: 800;
+}
+
+.date,
+.action {
+  white-space: nowrap;
+}
+
+.action {
+  text-align: right;
+}
+
+.decision-text span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.open-button {
+  padding: 6px 18px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-primary);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.open-button:hover {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.card {
+  max-width: 900px;
+  padding: 24px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) 1fr;
+  gap: 10px 16px;
+  margin: 0 0 20px;
+}
+
+dt {
+  font-weight: 700;
+  color: var(--app-muted);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.long-text {
+  white-space: pre-line;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: 8px;
+  font-weight: 800;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.form-field label {
+  font-weight: 700;
+}
+
+textarea,
+select {
+  padding: 10px 12px;
+  border: 2px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+}
+
+.confirm-box {
+  margin-bottom: 8px;
+  padding: 16px;
+  border: 2px solid var(--app-primary);
+  border-radius: 16px;
+}
+
+.confirm-box p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.primary-button,
+.secondary-button {
+  padding: 10px 24px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primary-button {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.secondary-button {
+  background: transparent;
+  color: var(--app-primary);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.chip {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chip-pending {
+  background: #fcefd3;
+  color: #6b4400;
+}
+
+.chip-approved {
+  background: #e6edd6;
+  color: #3f5624;
+}
+
+.chip-rejected {
+  background: #f6d9d6;
+  color: #8a1c14;
+}
+
+.chip-suggested {
+  background: #dde8f2;
+  color: #1f4a6e;
+}
+
+@media (max-width: 640px) {
+  .proposal-list {
+    padding: 20px 16px;
+  }
+}

@@ -1,0 +1,126 @@
+<section class="search-page">
+  <h1>Pretraga recepata</h1>
+
+  <form class="search-form" (submit)="onSubmit($event)">
+    <label for="recipe-name" class="visually-hidden">Naziv</label>
+    <input
+      id="recipe-name"
+      class="search-field"
+      type="search"
+      placeholder="Naziv recepta"
+      autocomplete="off"
+      [maxlength]="maxLength"
+      [formControl]="nameControl"
+    />
+    <button type="submit" class="search-button" [disabled]="nameControl.invalid || timeError()">
+      Pretraži
+    </button>
+
+    <fieldset class="time-filter">
+      <legend>Vreme pripreme</legend>
+      <div class="time-limit">
+        <label for="min-time">Najmanje</label>
+        <input
+          id="min-time"
+          class="time-value"
+          type="number"
+          min="0"
+          step="any"
+          [formControl]="minTime.value"
+        />
+        <select class="time-unit" aria-label="Najmanje – merna jedinica" [formControl]="minTime.unit">
+          <option value="MIN">minuta</option>
+          <option value="HOUR">sati</option>
+        </select>
+      </div>
+      <div class="time-limit">
+        <label for="max-time">Najviše</label>
+        <input
+          id="max-time"
+          class="time-value"
+          type="number"
+          min="0"
+          step="any"
+          [formControl]="maxTime.value"
+        />
+        <select class="time-unit" aria-label="Najviše – merna jedinica" [formControl]="maxTime.unit">
+          <option value="MIN">minuta</option>
+          <option value="HOUR">sati</option>
+        </select>
+      </div>
+    </fieldset>
+
+    @if (timeError()) {
+      <p class="time-error" role="alert">{{ timeError() }}</p>
+    }
+
+    <div class="list-filters">
+      @for (filter of listFilters; track filter.key) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ filter.label }}</mat-label>
+          <mat-select multiple [formControl]="filter.control">
+            @for (option of options()[filter.key]; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+
+    @if (hasFilters()) {
+      <button type="button" class="clear-filters" (click)="clearFilters()">Poništi sve filtere</button>
+    }
+  </form>
+
+  @if (appliedFilters().length > 0) {
+    <ul class="applied-filters" aria-label="Izabrani filteri">
+      @for (filter of appliedFilters(); track filter.key + filter.id) {
+        <li>
+          <button
+            type="button"
+            class="applied-filter"
+            [attr.aria-label]="'Ukloni filter ' + filter.label"
+            (click)="removeFilter(filter)"
+          >
+            {{ filter.label }} <span aria-hidden="true">×</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (loading()) {
+    <p class="status-message">Pretraga u toku...</p>
+  } @else if (searched()) {
+    @if (recipes().length === 0) {
+      <p class="status-message">{{ nothingFoundText() }}</p>
+    } @else {
+      <span class="found-count">{{ foundText(totalElements()) }}</span>
+
+      <div class="results-grid">
+        @for (recipe of recipes(); track recipe.id) {
+          <app-recipe-card [recipe]="recipe" />
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Strane rezultata">
+          <button type="button" class="page-button" [disabled]="page() === 0" (click)="goToPage(page() - 1)">
+            Prethodna
+          </button>
+          <span class="page-info">Strana {{ page() + 1 }} od {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="page-button"
+            [disabled]="page() + 1 >= totalPages()"
+            (click)="goToPage(page() + 1)"
+          >
+            Sledeća
+          </button>
+        </nav>
+      }
+    }
+  }
+</section>

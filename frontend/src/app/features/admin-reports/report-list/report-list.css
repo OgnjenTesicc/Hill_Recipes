@@ -1,0 +1,137 @@
+.report-list {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.back-link {
+  color: var(--app-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+.list-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.list-switch a {
+  padding: 8px 20px;
+  border: 2px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.list-switch a.active {
+  border-color: var(--app-primary);
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.status-message {
+  text-align: center;
+  color: var(--app-muted);
+}
+
+.error-message {
+  text-align: center;
+  color: var(--app-error);
+}
+
+.table-card {
+  overflow-x: auto;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+}
+
+table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--app-border);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border);
+  font-weight: 600;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+.content-name {
+  font-weight: 800;
+}
+
+.date,
+.action {
+  white-space: nowrap;
+}
+
+.action {
+  text-align: right;
+}
+
+.open-link {
+  display: inline-block;
+  padding: 6px 18px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  color: var(--app-primary);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.open-link:hover {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chip-new {
+  background: #fcefd3;
+  color: #6b4400;
+}
+
+.chip-accepted {
+  background: #e6edd6;
+  color: #3f5624;
+}
+
+.chip-rejected {
+  background: #f6d9d6;
+  color: #8a1c14;
+}

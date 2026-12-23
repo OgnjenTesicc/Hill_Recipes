@@ -1,0 +1,212 @@
+.notifications {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--app-muted);
+}
+
+.kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.kind dt {
+  width: 170px;
+}
+
+.kind dd {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.status-message {
+  text-align: center;
+  color: var(--app-muted);
+}
+
+.error-message {
+  text-align: center;
+  color: var(--app-error);
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+  box-shadow: 0 1px 2px rgba(43, 29, 22, 0.1);
+}
+
+.notification.unread {
+  border-left: 5px solid var(--app-primary);
+  background: #fbf1e4;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: transparent;
+  border: 2px solid var(--app-border);
+}
+
+.unread .dot {
+  background: var(--app-primary);
+  border-color: var(--app-primary);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #ebddcb;
+  color: #4a382d;
+  font: 700 13px 'Nunito', system-ui, sans-serif;
+}
+
+.date {
+  color: var(--app-muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.message {
+  margin: 8px 0 0;
+  color: var(--app-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.message-link {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.message-link:hover {
+  color: var(--app-primary);
+  text-decoration: underline;
+}
+
+.unread .message {
+  font-weight: 800;
+}
+
+.side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.toggle-button {
+  height: 34px;
+  padding: 0 16px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-primary);
+  font: 800 13px 'Nunito', system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle-button:hover:not(:disabled) {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.toggle-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.toggle-button:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.state {
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.unread .state {
+  color: var(--app-primary-dark);
+}
+
+@media (max-width: 720px) {
+  .notifications {
+    padding: 20px 16px;
+  }
+
+  .notification {
+    flex-wrap: wrap;
+  }
+
+  .side {
+    width: 100%;
+    padding-left: 26px;
+    align-items: flex-start;
+  }
+}

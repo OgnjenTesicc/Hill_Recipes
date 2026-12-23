@@ -1,0 +1,533 @@
+
+<main class="recipe-details-page">
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje recepta...</p>
+  } @else if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  } @else if (recipe(); as r) {
+
+    <article class="recipe-details-card">
+
+      <header class="recipe-header">
+
+        <h1>{{ r.name }}</h1>
+
+        <p class="recipe-author">
+          Autor: {{ r.authorUsername }}
+        </p>
+
+        @if (r.authorRegion) {
+          <p class="recipe-region">
+            Region autora: {{ r.authorRegion }}
+          </p>
+        }
+
+        @if (isOwnRecipe()) {
+
+          <div class="recipe-owner-actions" style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px;">
+
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="deleting()"
+              (click)="editRecipe()"
+            >
+              Izmeni recept
+            </button>
+
+            <button
+              mat-stroked-button
+              type="button"
+              class="delete-recipe-button"
+              style="--mat-button-outlined-label-text-color: #b42318; --mat-button-outlined-outline-color: #b42318;"
+              [disabled]="deleting()"
+              (click)="deleteRecipe()"
+            >
+              {{ deleting() ? 'Brisanje...' : 'Obriši recept' }}
+            </button>
+
+          </div>
+
+          @if (deleteError()) {
+            <p class="error-message" role="alert">{{ deleteError() }}</p>
+          }
+
+        } @else {
+
+          <app-report-button style="display: block; margin-top: 20px;" contentType="RECIPE" [contentId]="r.id" [contentLabel]="r.name + ' (recept)'" />
+
+        }
+
+      </header>
+
+      @if (imageUrl(); as image) {
+        <div class="recipe-image">
+          <img [src]="image" [alt]="r.name" />
+        </div>
+      }
+
+      <section class="recipe-information">
+
+        <h2>Osnovni podaci</h2>
+
+        <div class="recipe-stats">
+
+          <div class="stat-item">
+            <span>Vreme pripreme</span>
+            <strong>{{ r.preparationTime }} min</strong>
+          </div>
+
+          <div class="stat-item">
+            <span>Broj porcija</span>
+            <strong>{{ r.servings }}</strong>
+          </div>
+
+        </div>
+
+        <div class="recipe-types">
+
+          <div class="type-item">
+            <span>Tip obroka</span>
+            <strong>{{ r.mealType }}</strong>
+          </div>
+
+          <div class="type-item">
+            <span>Tip jela</span>
+            <strong>{{ r.dishType }}</strong>
+          </div>
+
+          <div class="type-item">
+            <span>Tip ishrane</span>
+            <strong>{{ r.dietType }}</strong>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- Recipe origin -->
+
+      @if (hasOrigin()) {
+
+        <section class="recipe-origin">
+
+          <h2>Poreklo recepta</h2>
+
+          <p class="origin-location">
+            {{ origin() }}
+          </p>
+
+          <div class="origin-details">
+
+            @if (r.originCountry) {
+
+              <div class="origin-item">
+
+                <span>Država</span>
+                <strong>{{ r.originCountry }}</strong>
+
+              </div>
+
+            }
+
+            @if (r.originRegion) {
+
+              <div class="origin-item">
+
+                <span>Region</span>
+                <strong>{{ r.originRegion }}</strong>
+
+              </div>
+
+            }
+
+            @if (r.originCity) {
+
+              <div class="origin-item">
+
+                <span>Grad</span>
+                <strong>{{ r.originCity }}</strong>
+
+              </div>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+      <!-- Recipe ingredients -->
+
+      @if (r.ingredients.length > 0) {
+
+        <section class="recipe-ingredients">
+
+          <h2>Namirnice</h2>
+
+          <ul class="ingredients-list">
+
+            @for (
+              ingredient of r.ingredients;
+              track ingredient.ingredientId
+            ) {
+
+              <li class="ingredient-item">
+
+                <span
+                  class="ingredient-name"
+                  [style.color]="
+                    ingredient.type === 'BRANDED'
+                      ? ingredient.textColor
+                      : null
+                  "
+                >
+                  {{ ingredient.name }}
+                </span>
+
+                @if (ingredient.quantity !== null) {
+
+                  <span class="ingredient-quantity">
+                    {{ ingredient.quantity | number:'1.0-3' }}
+                    {{ ingredient.unit }}
+                  </span>
+
+                }
+
+              </li>
+
+            }
+
+          </ul>
+
+        </section>
+
+      }
+
+      <!-- Recipe allergens -->
+
+      @if (r.allergens.length > 0) {
+
+        <section class="recipe-allergens">
+
+          <h2>Alergeni</h2>
+
+          <p class="allergen-description">
+            Recept sadrži sledeće alergene:
+          </p>
+
+          <div class="allergen-chips">
+
+            @for (allergen of r.allergens; track allergen.id) {
+
+              <span
+                class="allergen-chip"
+                [title]="allergen.description ?? allergen.name"
+              >
+                {{ allergen.name }}
+              </span>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+
+      <!-- Recipe preparation steps -->
+
+@if (steps().length > 0) {
+
+  <section class="recipe-steps">
+
+    <h2>Koraci pripreme</h2>
+
+    <div class="recipe-steps-list">
+
+      @for (step of steps(); track step.id) {
+
+        <article class="recipe-step">
+
+          <div class="recipe-step-header">
+
+            <h3>
+              Korak {{ step.stepOrder }} – {{ step.title }}
+            </h3>
+
+          </div>
+
+          <div class="recipe-step-meta">
+
+            <span class="step-preparation-type">
+              {{ getPreparationTypeLabel(step.preparationType) }}
+            </span>
+
+            @if (step.duration !== null) {
+
+              <span class="step-duration">
+                {{ step.duration }} min
+              </span>
+
+            }
+
+          </div>
+
+          <p class="step-description">
+            {{ step.description }}
+          </p>
+
+          @if (getStepImages(step.stepOrder).length > 0) {
+
+            <div class="recipe-gallery-grid">
+
+              @for (
+                image of getStepImages(step.stepOrder);
+                track image.index
+              ) {
+
+                <figure class="gallery-item">
+
+                  @if (image.loading) {
+
+                    <div class="gallery-placeholder">
+
+                      <p role="status">
+                        Učitavanje fotografije...
+                      </p>
+
+                    </div>
+
+                  } @else if (image.error) {
+
+                    <div class="gallery-placeholder">
+
+                      <p class="media-error" role="alert">
+                        Fotografija nije dostupna.
+                      </p>
+
+                    </div>
+
+                  } @else if (image.url; as url) {
+
+                    <a
+                      [href]="url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="
+                        'Otvori fotografiju koraka ' +
+                        step.stepOrder
+                      "
+                    >
+
+                      <img
+                        [src]="url"
+                        [alt]="
+                          step.title + ' – fotografija ' +
+                          (image.index + 1)
+                        "
+                      />
+
+                    </a>
+
+                  }
+
+                  <figcaption>
+                    Fotografija {{ image.index + 1 }}
+                  </figcaption>
+
+                </figure>
+
+              }
+
+            </div>
+
+          }
+
+        </article>
+
+      }
+
+    </div>
+
+  </section>
+
+}
+
+      <!-- Additional recipe images -->
+
+      @if (additionalImages().length > 0) {
+
+        <section class="recipe-gallery">
+
+          <h2>Dodatne fotografije</h2>
+
+          <div class="recipe-gallery-grid">
+
+            @for (
+              image of additionalImages();
+              track image.index
+            ) {
+
+              <figure class="gallery-item">
+
+                @if (image.loading) {
+
+                  <div class="gallery-placeholder">
+
+                    <p role="status">
+                      Učitavanje fotografije...
+                    </p>
+
+                  </div>
+
+                } @else if (image.error) {
+
+                  <div class="gallery-placeholder">
+
+                    <p class="media-error" role="alert">
+                      Fotografija nije dostupna.
+                    </p>
+
+                  </div>
+
+                } @else if (image.url; as url) {
+
+                  <a
+                    [href]="url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="
+                      'Otvori dodatnu fotografiju ' +
+                      (image.index + 1)
+                    "
+                  >
+
+                    <img
+                      [src]="url"
+                      [alt]="
+                        r.name + ' – dodatna fotografija ' +
+                        (image.index + 1)
+                      "
+                    />
+
+                  </a>
+
+                }
+
+                <figcaption>
+                  Fotografija {{ image.index + 1 }}
+                </figcaption>
+
+              </figure>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+      <!-- Recipe video -->
+
+      @if (r.uploadedVideoUrl || r.videoUrl) {
+
+        <section class="recipe-video">
+
+          <h2>Video recepta</h2>
+
+          @if (r.uploadedVideoUrl) {
+
+            @if (videoLoading()) {
+
+              <div class="video-placeholder">
+
+                <p role="status">
+                  Učitavanje videa...
+                </p>
+
+              </div>
+
+            } @else if (videoError()) {
+
+              <p class="media-error" role="alert">
+                {{ videoError() }}
+              </p>
+
+            } @else if (videoUrl(); as url) {
+
+              <div class="recipe-video-player">
+
+                <video
+                  [src]="url"
+                  controls
+                  preload="metadata"
+                  (error)="onVideoPlaybackError()"
+                  [attr.aria-label]="'Video recepta ' + r.name"
+                >
+                  Tvoj pregledač ne podržava reprodukciju videa.
+                </video>
+
+              </div>
+
+            }
+
+          } @else if (r.videoUrl) {
+
+            <div class="external-video">
+
+              <p>
+                Autor je dodao link do videa ovog recepta.
+              </p>
+
+              <a
+                class="external-video-link"
+                [href]="r.videoUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Pogledaj video
+              </a>
+
+              <p class="external-video-hint">
+                Video se otvara na eksternoj stranici
+                u novoj kartici.
+              </p>
+
+            </div>
+
+          }
+
+        </section>
+
+      }
+
+      <!-- Recipe story -->
+
+      @if (r.story) {
+
+        <section class="recipe-story">
+
+          <h2>Priča o receptu</h2>
+
+          <p class="story-content">
+            {{ r.story }}
+          </p>
+
+        </section>
+
+      }
+
+      <footer class="recipe-footer">
+        Objavljeno: {{ r.createdAt | date:'dd.MM.yyyy.' }}
+      </footer>
+
+    </article>
+
+  }
+
+</main>

@@ -1,0 +1,1626 @@
+
+<section class="create-recipe-page">
+
+  <article class="create-recipe-card">
+
+    <h1>{{ isEditMode ? 'Izmena recepta' : 'Kreiranje recepta' }}</h1>
+
+    <p class="subtitle">
+      {{ isEditMode
+        ? 'Izmeni podatke svog recepta.'
+        : 'Podeli svoj omiljeni recept sa drugim korisnicima.' }}
+    </p>
+
+    @if (error()) {
+      <p class="error-message" role="alert">
+        {{ error() }}
+      </p>
+    }
+
+    @if (loading()) {
+
+      <p class="status-message">
+        Učitavanje podataka...
+      </p>
+
+    } @else if (!isEditMode || editReady()) {
+
+      <mat-stepper [linear]="true" #stepper>
+
+        <!-- Step 1: Basic information -->
+
+        <mat-step [stepControl]="form">
+
+          <ng-template matStepLabel>
+            Osnovni podaci
+          </ng-template>
+
+          <form [formGroup]="form">
+
+            <div class="step-content">
+
+              <h2>Osnovni podaci recepta</h2>
+
+              <mat-form-field appearance="outline"
+                              class="full-width">
+
+                <mat-label>Naziv recepta</mat-label>
+
+                <input
+                  matInput
+                  formControlName="name"
+                  placeholder="Unesi naziv recepta"
+                />
+
+                @if (
+                  form.controls.name.hasError('required') ||
+                  form.controls.name.hasError('pattern')
+                ) {
+                  <mat-error>
+                    Naziv recepta je obavezan.
+                  </mat-error>
+                }
+
+                @if (form.controls.name.hasError('maxlength')) {
+                  <mat-error>
+                    Naziv može imati najviše 255 karaktera.
+                  </mat-error>
+                }
+
+              </mat-form-field>
+
+              <div class="fields-grid">
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Tip obroka</mat-label>
+
+                  <mat-select formControlName="mealTypeId">
+
+                    @for (type of mealTypes(); track type.id) {
+                      <mat-option [value]="type.id">
+                        {{ type.name }}
+                      </mat-option>
+                    }
+
+                  </mat-select>
+
+                  <mat-error>
+                    Tip obroka je obavezan.
+                  </mat-error>
+
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Tip jela</mat-label>
+
+                  <mat-select formControlName="dishTypeId">
+
+                    @for (type of dishTypes(); track type.id) {
+                      <mat-option [value]="type.id">
+                        {{ type.name }}
+                      </mat-option>
+                    }
+
+                  </mat-select>
+
+                  <mat-error>
+                    Tip jela je obavezan.
+                  </mat-error>
+
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Tip ishrane</mat-label>
+
+                  <mat-select formControlName="dietTypeId">
+
+                    @for (type of dietTypes(); track type.id) {
+                      <mat-option [value]="type.id">
+                        {{ type.name }}
+                      </mat-option>
+                    }
+
+                  </mat-select>
+
+                  <mat-error>
+                    Tip ishrane je obavezan.
+                  </mat-error>
+
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+
+                  <mat-label>Broj porcija</mat-label>
+
+                  <input
+                    matInput
+                    type="number"
+                    min="1"
+                    step="1"
+                    formControlName="servings"
+                  />
+
+                  <mat-error>
+                    Unesi ispravan pozitivan ceo broj.
+                  </mat-error>
+
+                </mat-form-field>
+
+              </div>
+
+              <mat-form-field appearance="outline"
+                              class="full-width">
+
+                <mat-label>
+                  Ukupno vreme pripreme (min)
+                </mat-label>
+
+                <input
+                  matInput
+                  type="number"
+                  min="1"
+                  step="1"
+                  formControlName="preparationTime"
+                />
+
+                <mat-error>
+                  Unesi ispravno vreme pripreme u minutima.
+                </mat-error>
+
+              </mat-form-field>
+
+              <div class="image-section">
+
+                <h3>Glavna fotografija *</h3>
+
+                @if (imageUrl(); as image) {
+
+                  <div class="image-preview">
+
+                    <img
+                      [src]="image"
+                      alt="Pregled fotografije recepta"
+                    />
+
+                  </div>
+
+                }
+
+                <div
+                  class="drop-zone"
+                  [class.dragging]="dragging()"
+                  (dragover)="onDragOver($event)"
+                  (dragleave)="onDragLeave($event)"
+                  (drop)="onDrop($event)"
+                >
+
+                  <p class="drop-title">
+                    Prevuci fotografiju ovde
+                  </p>
+
+                  <p class="drop-description">
+                    ili izaberi fajl sa računara
+                  </p>
+
+                  <input
+                    #fileInput
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    (change)="onFileSelected($event)"
+                    hidden
+                  />
+
+                  <button
+                    mat-flat-button
+                    type="button"
+                    (click)="fileInput.click()"
+                  >
+                    Izaberi sliku
+                  </button>
+
+                  <p class="file-hint">
+                    JPG ili PNG · maksimalno 5 MB
+                  </p>
+
+                  @if (selectedFileName()) {
+
+                    <p class="selected-file">
+                      {{ selectedFileName() }}
+                    </p>
+
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="removeImage()"
+                    >
+                      Ukloni sliku
+                    </button>
+
+                  }
+
+                </div>
+
+                @if (imageError()) {
+
+                  <p class="field-error" role="alert">
+                    {{ imageError() }}
+                  </p>
+
+                } @else if (
+                  form.controls.image.touched &&
+                  form.controls.image.invalid
+                ) {
+
+                  <p class="field-error">
+                    Glavna fotografija je obavezna.
+                  </p>
+
+                }
+
+              </div>
+
+              <div class="form-actions">
+
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="cancel()"
+                >
+                  Otkaži
+                </button>
+
+                <button
+                  mat-flat-button
+                  matStepperNext
+                  type="button"
+                  (click)="form.markAllAsTouched()"
+                >
+                  Dalje
+                </button>
+
+              </div>
+
+            </div>
+
+          </form>
+
+        </mat-step>
+
+        <!-- Step 2: Ingredients -->
+
+        <mat-step
+          [completed]="
+            ingredientsValid() &&
+            !ingredientLoading() &&
+            !ingredientLoadError()
+          "
+        >
+
+          <ng-template matStepLabel>
+            Sastojci
+          </ng-template>
+
+          <div class="step-content">
+
+            <h2>Sastojci recepta</h2>
+
+            <p class="ingredient-hint">
+              Izaberi namirnice iz liste i unesi njihove
+              količine. Količina nije obavezna.
+            </p>
+
+            @if (ingredientLoading()) {
+
+              <p class="status-message">
+                Učitavanje namirnica...
+              </p>
+
+            } @else if (ingredientLoadError()) {
+
+              <p class="error-message" role="alert">
+                {{ ingredientLoadError() }}
+              </p>
+
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="loadIngredients()"
+              >
+                Pokušaj ponovo
+              </button>
+
+            } @else {
+
+              <mat-form-field
+                appearance="outline"
+                class="full-width"
+              >
+
+                <mat-label>Pretraži namirnice</mat-label>
+
+                <input
+                  matInput
+                  [value]="ingredientSearch()"
+                  (input)="onIngredientSearch($event)"
+                  placeholder="Unesi naziv namirnice"
+                  [disabled]="saving()"
+                />
+
+              </mat-form-field>
+
+              <div class="ingredient-options">
+
+                @for (
+                  ingredient of filteredIngredients();
+                  track ingredient.id
+                ) {
+
+                  <div class="ingredient-option">
+
+                    <div class="ingredient-option-info">
+
+                      <span
+                        class="ingredient-name"
+                        [style.color]="
+                          ingredient.type === 'BRANDED'
+                            ? ingredient.textColor
+                            : null
+                        "
+                      >
+                        {{ ingredient.name }}
+                      </span>
+
+                      <span class="ingredient-category">
+                        {{ ingredient.categoryName }}
+                        · {{ ingredient.unit }}
+                      </span>
+
+                    </div>
+
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="addIngredient(ingredient)"
+                      [disabled]="saving()"
+                      [attr.aria-label]="
+                        'Dodaj namirnicu ' + ingredient.name
+                      "
+                    >
+                      Dodaj
+                    </button>
+
+                  </div>
+
+                } @empty {
+
+                  <p class="status-message">
+                    Nema dostupnih namirnica za prikaz.
+                  </p>
+
+                }
+
+              </div>
+
+              <h3>
+                Izabrane namirnice
+                ({{ selectedIngredients().length }})
+              </h3>
+
+              @if (selectedIngredients().length === 0) {
+
+                <p class="ingredient-hint">
+                  Još nije izabrana nijedna namirnica.
+                </p>
+
+              } @else {
+
+                <div class="selected-ingredients">
+
+                  @for (
+                    item of selectedIngredients();
+                    track item.ingredient.id
+                  ) {
+
+                    <div class="selected-ingredient">
+
+                      <div class="selected-ingredient-name">
+
+                        <span
+                          class="ingredient-name"
+                          [style.color]="
+                            item.ingredient.type === 'BRANDED'
+                              ? item.ingredient.textColor
+                              : null
+                          "
+                        >
+                          {{ item.ingredient.name }}
+                        </span>
+
+                      </div>
+
+                      <mat-form-field appearance="outline">
+
+                        <mat-label>Količina</mat-label>
+
+                        <input
+                          matInput
+                          type="number"
+                          min="0.001"
+                          max="999999999.999"
+                          step="0.001"
+                          [value]="item.quantity ?? ''"
+                          [disabled]="saving()"
+                          (input)="updateIngredientQuantity(
+                            item.ingredient.id,
+                            $event
+                          )"
+                          [attr.aria-label]="
+                            'Količina za ' + item.ingredient.name
+                          "
+                          [attr.aria-invalid]="
+                            !isQuantityValid(item.quantity)
+                          "
+                        />
+
+                      </mat-form-field>
+
+                      <span class="ingredient-unit">
+                        {{ item.ingredient.unit }}
+                      </span>
+
+                      <button
+                        mat-button
+                        type="button"
+                        (click)="removeIngredient(
+                          item.ingredient.id
+                        )"
+                        [disabled]="saving()"
+                        [attr.aria-label]="
+                          'Ukloni namirnicu ' +
+                          item.ingredient.name
+                        "
+                      >
+                        Ukloni
+                      </button>
+
+                      @if (!isQuantityValid(item.quantity)) {
+
+                        <p class="field-error quantity-error"
+                           role="alert">
+                          Količina mora biti pozitivna, sa najviše
+                          9 celih i 3 decimalne cifre.
+                        </p>
+
+                      }
+
+                    </div>
+
+                  }
+
+                </div>
+
+                <p class="ingredient-hint">
+                  Ako količina nije potrebna, ostavi polje prazno.
+                </p>
+
+              }
+
+              @if (selectedAllergens().length > 0) {
+
+                <div class="allergens-section">
+
+                  <h3>Alergeni recepta</h3>
+
+                  <div class="allergen-chips">
+
+                    @for (
+                      allergen of selectedAllergens();
+                      track allergen.id
+                    ) {
+
+                      <span
+                        class="allergen-chip"
+                        [title]="allergen.description ?? allergen.name"
+                      >
+                        {{ allergen.name }}
+                      </span>
+
+                    }
+
+                  </div>
+
+                  <p class="ingredient-hint">
+                    Alergeni se automatski određuju na osnovu
+                    izabranih namirnica.
+                  </p>
+
+                </div>
+
+              }
+
+            }
+
+            <div class="form-actions">
+
+              <button
+                mat-stroked-button
+                matStepperPrevious
+                type="button"
+              >
+                Nazad
+              </button>
+
+              <button
+                mat-flat-button
+                matStepperNext
+                type="button"
+                [disabled]="
+                  !ingredientsValid() ||
+                  ingredientLoading() ||
+                  !!ingredientLoadError()
+                "
+              >
+                Dalje
+              </button>
+
+            </div>
+
+          </div>
+
+        </mat-step>
+
+        <!-- Step 3: Preparation steps -->
+
+            <!-- Step 3: Preparation steps -->
+
+<mat-step [stepControl]="stepsForm">
+
+  <ng-template matStepLabel>
+    Koraci pripreme
+  </ng-template>
+
+  <div class="step-content">
+
+    <h2>Koraci pripreme</h2>
+
+    @if (stepsForm.length === 0) {
+
+      <p class="media-hint">
+        Još nema dodatih koraka pripreme.
+      </p>
+
+    }
+
+    @for (
+      step of stepsForm.controls;
+      track step;
+      let index = $index
+    ) {
+
+      <div
+        class="media-section preparation-step"
+        [formGroup]="step"
+      >
+
+        <div class="preparation-step-header">
+
+          <h3>Korak {{ index + 1 }}</h3>
+
+          <div class="preparation-step-actions">
+
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="saving() || index === 0"
+              (click)="moveStep(index, -1)"
+            >
+              Pomeri gore
+            </button>
+
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="
+                saving() ||
+                index === stepsForm.length - 1
+              "
+              (click)="moveStep(index, 1)"
+            >
+              Pomeri dole
+            </button>
+
+            <button
+              mat-button
+              type="button"
+              [disabled]="saving()"
+              (click)="removeStep(index)"
+            >
+              Ukloni korak
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- Step title -->
+
+        <mat-form-field
+          appearance="outline"
+          class="full-width"
+        >
+
+          <mat-label>Naslov koraka</mat-label>
+
+          <input
+            matInput
+            formControlName="title"
+            [readonly]="saving()"
+            placeholder="Unesi naslov koraka"
+          />
+
+          @if (
+            step.controls.title.hasError('maxlength')
+          ) {
+
+            <mat-error>
+              Naslov može imati najviše 255 karaktera.
+            </mat-error>
+
+          } @else if (step.controls.title.invalid) {
+
+            <mat-error>
+              Naslov koraka je obavezan.
+            </mat-error>
+
+          }
+
+        </mat-form-field>
+
+        <!-- Step description -->
+
+        <mat-form-field
+          appearance="outline"
+          class="full-width"
+        >
+
+          <mat-label>Opis koraka</mat-label>
+
+          <textarea
+            matInput
+            formControlName="description"
+            rows="4"
+            [readonly]="saving()"
+            placeholder="Opiši postupak pripreme..."
+          ></textarea>
+
+          @if (step.controls.description.invalid) {
+
+            <mat-error>
+              Opis koraka je obavezan.
+            </mat-error>
+
+          }
+
+        </mat-form-field>
+
+        <!-- Preparation type and duration -->
+
+        <div class="fields-grid">
+
+          <mat-form-field appearance="outline">
+
+            <mat-label>Tip pripreme</mat-label>
+
+            <mat-select formControlName="preparationType">
+
+              @for (
+                type of preparationTypes;
+                track type.value
+              ) {
+
+                <mat-option [value]="type.value">
+                  {{ type.label }}
+                </mat-option>
+
+              }
+
+            </mat-select>
+
+            @if (
+              step.controls.preparationType.hasError('required')
+            ) {
+
+              <mat-error>
+                Tip pripreme je obavezan.
+              </mat-error>
+
+            }
+
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+
+            <mat-label>Trajanje (min)</mat-label>
+
+            <input
+              matInput
+              type="number"
+              min="1"
+              step="1"
+              formControlName="duration"
+              [readonly]="saving()"
+            />
+
+            @if (
+              !durationRequired(
+                step.controls.preparationType.value
+              )
+            ) {
+
+              <mat-hint>Opciono trajanje</mat-hint>
+
+            }
+
+            @if (
+              step.controls.duration.hasError('required')
+            ) {
+
+              <mat-error>
+                Trajanje je obavezno za izabrani tip.
+              </mat-error>
+
+            } @else if (step.controls.duration.invalid) {
+
+              <mat-error>
+                Unesi pozitivan ceo broj minuta.
+              </mat-error>
+
+            }
+
+          </mat-form-field>
+
+        </div>
+
+        <!-- Step images -->
+
+        <div
+          class="drop-zone"
+          (dragover)="$event.preventDefault()"
+          (drop)="onStepImagesDrop(step, $event)"
+        >
+
+          <p class="drop-title">
+            Fotografije koraka
+          </p>
+
+          <p class="drop-description">
+            Prevuci fotografije ovde ili ih izaberi
+            sa računara.
+          </p>
+
+          <input
+            #stepImagesInput
+            type="file"
+            accept="image/jpeg,image/png"
+            multiple
+            hidden
+            [disabled]="saving()"
+            (change)="onStepImagesSelected(step, $event)"
+          />
+
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="saving()"
+            (click)="stepImagesInput.click()"
+          >
+            Izaberi fotografije
+          </button>
+
+          <p class="file-hint">
+            JPG ili PNG · do 5 MB po fotografiji
+          </p>
+
+        </div>
+
+        @if (step.controls.imageError.value) {
+
+          <div class="media-error">
+
+            <p class="field-error" role="alert">
+              {{ step.controls.imageError.value }}
+            </p>
+
+            <button
+              mat-button
+              type="button"
+              (click)="step.controls.imageError.setValue('')"
+            >
+              U redu
+            </button>
+
+          </div>
+
+        }
+
+        @if (step.controls.images.value.length > 0) {
+
+          <div class="additional-images-grid">
+
+            @for (
+              image of step.controls.images.value;
+              track image.previewUrl;
+              let imageIndex = $index
+            ) {
+
+              <div class="additional-image-card">
+
+                <img
+                  [src]="image.previewUrl"
+                  [alt]="
+                    'Fotografija koraka ' + (index + 1)
+                  "
+                />
+
+                <div class="additional-image-info">
+
+                  <span
+                    class="media-file-name"
+                    [title]="image.file.name"
+                  >
+                    {{ image.file.name }}
+                  </span>
+
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="removeStepImage(step, imageIndex)"
+                  >
+                    Ukloni
+                  </button>
+
+                </div>
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="saving()"
+      (click)="addStep()"
+    >
+      Dodaj korak
+    </button>
+
+    <div class="form-actions">
+
+      <button
+        mat-stroked-button
+        matStepperPrevious
+        type="button"
+        [disabled]="saving()"
+      >
+        Nazad
+      </button>
+
+      <button
+        mat-flat-button
+        matStepperNext
+        type="button"
+        [disabled]="saving() || stepsForm.invalid"
+      >
+        Dalje
+      </button>
+
+    </div>
+
+  </div>
+
+</mat-step>
+
+        <!-- Step 4: Media, origin and story -->
+
+        <mat-step [stepControl]="mediaForm">
+
+          <ng-template matStepLabel>
+            Mediji i poreklo
+          </ng-template>
+
+          <form [formGroup]="mediaForm">
+
+            <div class="step-content">
+
+              <h2>Mediji, poreklo i priča</h2>
+
+              <p class="media-hint">
+                Obogati recept dodatnim fotografijama,
+                videom i pričom o njegovom poreklu.
+                Sva polja u ovom koraku su opciona.
+              </p>
+
+              <!-- Additional images -->
+
+              <div class="media-section">
+
+                <h3>
+                  Dodatne fotografije
+                  ({{ additionalImages().length }}/{{ maxAdditionalImages }})
+                </h3>
+
+                <div
+                  class="drop-zone"
+                  [class.dragging]="additionalImagesDragging()"
+                  (dragover)="onAdditionalImagesDragOver($event)"
+                  (dragleave)="onAdditionalImagesDragLeave($event)"
+                  (drop)="onAdditionalImagesDrop($event)"
+                >
+
+                  <p class="drop-title">
+                    Prevuci dodatne fotografije ovde
+                  </p>
+
+                  <p class="drop-description">
+                    ili izaberi više fajlova sa računara
+                  </p>
+
+                  <input
+                    #additionalImagesInput
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    multiple
+                    [disabled]="saving()"
+                    (change)="onAdditionalImagesSelected($event)"
+                    hidden
+                  />
+
+                  <button
+                    mat-flat-button
+                    type="button"
+                    (click)="additionalImagesInput.click()"
+                    [disabled]="
+                      saving() ||
+                      additionalImages().length >= maxAdditionalImages
+                    "
+                  >
+                    Izaberi fotografije
+                  </button>
+
+                  <p class="file-hint">
+                    JPG ili PNG · do 5 MB po fotografiji
+                    · najviše 10 fotografija
+                  </p>
+
+                </div>
+
+                @if (additionalImagesError()) {
+
+                  <div class="media-error">
+
+                    <p class="field-error" role="alert">
+                      {{ additionalImagesError() }}
+                    </p>
+
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="dismissAdditionalImagesError()"
+                      [disabled]="saving()"
+                    >
+                      U redu
+                    </button>
+
+                  </div>
+
+                }
+
+                @if (additionalImages().length > 0) {
+
+                  <div class="additional-images-grid">
+
+                    @for (
+                      image of additionalImages();
+                      track image.previewUrl;
+                      let index = $index
+                    ) {
+
+                      <div class="additional-image-card">
+
+                        <img
+                          [src]="image.previewUrl"
+                          [alt]="
+                            'Dodatna fotografija ' + (index + 1)
+                          "
+                        />
+
+                        <div class="additional-image-info">
+
+                          <span
+                            class="media-file-name"
+                            [title]="image.file.name"
+                          >
+                            {{ image.file.name }}
+                          </span>
+
+                          <button
+                            mat-button
+                            type="button"
+                            (click)="removeAdditionalImage(index)"
+                            [disabled]="saving()"
+                            [attr.aria-label]="
+                              'Ukloni fotografiju ' + (index + 1)
+                            "
+                          >
+                            Ukloni
+                          </button>
+
+                        </div>
+
+                      </div>
+
+                    }
+
+                  </div>
+
+                }
+
+              </div>
+
+              <!-- Video -->
+
+              <div class="media-section">
+
+                <h3>Video recepta</h3>
+
+                <p class="media-hint">
+                  Izaberi da li želiš da otpremiš video
+                  ili dodaš link do postojećeg videa.
+                </p>
+
+                <div
+                  class="video-mode-options"
+                  role="group"
+                  aria-label="Način dodavanja videa"
+                >
+
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.active-mode]="videoMode() === 'none'"
+                    [attr.aria-pressed]="videoMode() === 'none'"
+                    [disabled]="saving()"
+                    (click)="setVideoMode('none')"
+                  >
+                    Bez videa
+                  </button>
+
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.active-mode]="videoMode() === 'file'"
+                    [attr.aria-pressed]="videoMode() === 'file'"
+                    [disabled]="saving()"
+                    (click)="setVideoMode('file')"
+                  >
+                    Otpremi video
+                  </button>
+
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.active-mode]="videoMode() === 'link'"
+                    [attr.aria-pressed]="videoMode() === 'link'"
+                    [disabled]="saving()"
+                    (click)="setVideoMode('link')"
+                  >
+                    Dodaj link
+                  </button>
+
+                </div>
+
+                @if (videoMode() === 'file') {
+
+                  <div
+                    class="drop-zone"
+                    [class.dragging]="videoDragging()"
+                    (dragover)="onVideoDragOver($event)"
+                    (dragleave)="onVideoDragLeave($event)"
+                    (drop)="onVideoDrop($event)"
+                  >
+
+                    <p class="drop-title">
+                      Prevuci video ovde
+                    </p>
+
+                    <p class="drop-description">
+                      ili izaberi fajl sa računara
+                    </p>
+
+                    <input
+                      #videoInput
+                      type="file"
+                      accept="video/mp4"
+                      [disabled]="saving()"
+                      (change)="onVideoSelected($event)"
+                      hidden
+                    />
+
+                    <button
+                      mat-flat-button
+                      type="button"
+                      (click)="videoInput.click()"
+                      [disabled]="saving()"
+                    >
+                      Izaberi video
+                    </button>
+
+                    <p class="file-hint">
+                      MP4 · maksimalno 50 MB
+                    </p>
+
+                  </div>
+
+                  @if (videoError()) {
+
+                    <div class="media-error">
+
+                      <p class="field-error" role="alert">
+                        {{ videoError() }}
+                      </p>
+
+                      <button
+                        mat-button
+                        type="button"
+                        (click)="removeVideo()"
+                        [disabled]="saving()"
+                      >
+                        Poništi izbor
+                      </button>
+
+                    </div>
+
+                  }
+
+                  @if (videoPreviewUrl(); as previewUrl) {
+
+                    <div class="video-preview">
+
+                      <video
+                        [src]="previewUrl"
+                        controls
+                        preload="metadata"
+                        aria-label="Pregled videa recepta"
+                      ></video>
+
+                      <div class="video-file-info">
+
+                        <span class="media-file-name">
+                          {{ selectedVideo()?.name }}
+                        </span>
+
+                        <button
+                          mat-button
+                          type="button"
+                          (click)="removeVideo()"
+                          [disabled]="saving()"
+                        >
+                          Ukloni video
+                        </button>
+
+                      </div>
+
+                    </div>
+
+                  }
+
+                } @else if (videoMode() === 'link') {
+
+                  <mat-form-field
+                    appearance="outline"
+                    class="full-width"
+                  >
+
+                    <mat-label>Link do videa</mat-label>
+
+                    <input
+                      matInput
+                      type="url"
+                      formControlName="videoUrl"
+                      placeholder="https://..."
+                      [readonly]="saving()"
+                      [attr.aria-invalid]="!isVideoUrlValid()"
+                    />
+
+                    <mat-hint>
+                      Unesi HTTP ili HTTPS adresu videa.
+                    </mat-hint>
+
+                    @if (
+                      mediaForm.controls.videoUrl.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Link može imati najviše 2048 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                  @if (!isVideoUrlValid()) {
+
+                    <p class="field-error" role="alert">
+                      Unesi ispravan link do videa.
+                    </p>
+
+                  }
+
+                }
+
+              </div>
+
+              <!-- Recipe origin -->
+
+              <div class="media-section">
+
+                <h3>Poreklo recepta</h3>
+
+                <p class="media-hint">
+                  Navedi mesto iz kojeg recept potiče.
+                  Možeš popuniti jedno ili više polja.
+                </p>
+
+                <div class="origin-fields">
+
+                  <mat-form-field appearance="outline">
+
+                    <mat-label>Država</mat-label>
+
+                    <input
+                      matInput
+                      formControlName="originCountry"
+                      placeholder="Npr. Srbija"
+                      [readonly]="saving()"
+                    />
+
+                    @if (
+                      mediaForm.controls.originCountry.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Država može imati najviše 255 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+
+                    <mat-label>Region</mat-label>
+
+                    <input
+                      matInput
+                      formControlName="originRegion"
+                      placeholder="Npr. Vojvodina"
+                      [readonly]="saving()"
+                    />
+
+                    @if (
+                      mediaForm.controls.originRegion.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Region može imati najviše 255 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+
+                    <mat-label>Grad</mat-label>
+
+                    <input
+                      matInput
+                      formControlName="originCity"
+                      placeholder="Npr. Subotica"
+                      [readonly]="saving()"
+                    />
+
+                    @if (
+                      mediaForm.controls.originCity.hasError('maxlength')
+                    ) {
+
+                      <mat-error>
+                        Grad može imati najviše 255 karaktera.
+                      </mat-error>
+
+                    }
+
+                  </mat-form-field>
+
+                </div>
+
+              </div>
+
+              <!-- Recipe story -->
+
+              <div class="media-section">
+
+                <h3>Priča o receptu</h3>
+
+                <p class="media-hint">
+                  Podeli istoriju recepta, porodičnu tradiciju
+                  ili razlog zbog kojeg ti je ovaj recept poseban.
+                </p>
+
+                <mat-form-field
+                  appearance="outline"
+                  class="full-width"
+                >
+
+                  <mat-label>Priča o receptu</mat-label>
+
+                  <textarea
+                    matInput
+                    formControlName="story"
+                    rows="6"
+                    placeholder="Napiši priču o svom receptu..."
+                    [readonly]="saving()"
+                  ></textarea>
+
+                  <mat-hint align="end">
+                    {{ mediaForm.controls.story.value.length }}/10000
+                  </mat-hint>
+
+                  @if (
+                    mediaForm.controls.story.hasError('maxlength')
+                  ) {
+
+                    <mat-error>
+                      Priča može imati najviše 10000 karaktera.
+                    </mat-error>
+
+                  }
+
+                </mat-form-field>
+
+              </div>
+
+              <!-- Recipe summary -->
+
+              <div class="recipe-summary">
+
+                <h3>Pregled osnovnih podataka</h3>
+
+                <p>
+                  <strong>Naziv:</strong>
+                  {{ form.controls.name.value }}
+                </p>
+
+                <p>
+                  <strong>Broj porcija:</strong>
+                  {{ form.controls.servings.value }}
+                </p>
+
+                <p>
+                  <strong>Vreme pripreme:</strong>
+                  {{ form.controls.preparationTime.value }} min
+                </p>
+
+                @if (selectedIngredients().length > 0) {
+
+                  <h3>Namirnice</h3>
+
+                  <ul class="summary-ingredients">
+
+                    @for (
+                      item of selectedIngredients();
+                      track item.ingredient.id
+                    ) {
+
+                      <li>
+
+                        <span
+                          [style.color]="
+                            item.ingredient.type === 'BRANDED'
+                              ? item.ingredient.textColor
+                              : null
+                          "
+                        >
+                          {{ item.ingredient.name }}
+                        </span>
+
+                        @if (item.quantity !== null) {
+                          – {{ item.quantity }}
+                          {{ item.ingredient.unit }}
+                        }
+
+                      </li>
+
+                    }
+
+                  </ul>
+
+                }
+
+                @if (selectedAllergens().length > 0) {
+
+                  <h3>Alergeni</h3>
+
+                  <div class="allergen-chips">
+
+                    @for (
+                      allergen of selectedAllergens();
+                      track allergen.id
+                    ) {
+
+                      <span class="allergen-chip">
+                        {{ allergen.name }}
+                      </span>
+
+                    }
+
+                  </div>
+
+                }
+
+                @if (imageUrl(); as image) {
+
+                  <div class="image-preview">
+
+                    <img
+                      [src]="image"
+                      alt="Glavna fotografija recepta"
+                    />
+
+                  </div>
+
+                }
+
+                @if (additionalImages().length > 0) {
+
+                  <p>
+                    <strong>Dodatne fotografije:</strong>
+                    {{ additionalImages().length }}
+                  </p>
+
+                }
+
+                @if (selectedVideo(); as video) {
+
+                  <p>
+                    <strong>Video:</strong>
+                    {{ video.name }}
+                  </p>
+
+                } @else if (
+                  videoMode() === 'link' &&
+                  mediaForm.controls.videoUrl.value.trim()
+                ) {
+
+                  <p>
+                    <strong>Video:</strong>
+                    Link do videa
+                  </p>
+
+                }
+
+                @if (
+                  mediaForm.controls.originCountry.value.trim() ||
+                  mediaForm.controls.originRegion.value.trim() ||
+                  mediaForm.controls.originCity.value.trim()
+                ) {
+
+                  <div class="origin-summary">
+
+                    <h3>Poreklo recepta</h3>
+
+                    @if (
+                      mediaForm.controls.originCountry.value.trim()
+                    ) {
+
+                      <p>
+                        <strong>Država:</strong>
+                        {{ mediaForm.controls.originCountry.value }}
+                      </p>
+
+                    }
+
+                    @if (
+                      mediaForm.controls.originRegion.value.trim()
+                    ) {
+
+                      <p>
+                        <strong>Region:</strong>
+                        {{ mediaForm.controls.originRegion.value }}
+                      </p>
+
+                    }
+
+                    @if (
+                      mediaForm.controls.originCity.value.trim()
+                    ) {
+
+                      <p>
+                        <strong>Grad:</strong>
+                        {{ mediaForm.controls.originCity.value }}
+                      </p>
+
+                    }
+
+                  </div>
+
+                }
+
+                @if (mediaForm.controls.story.value.trim()) {
+
+                  <p>
+                    <strong>Priča o receptu:</strong>
+                    Uneta
+                  </p>
+
+                }
+
+              </div>
+
+              <div class="form-actions">
+
+                <button
+                  mat-stroked-button
+                  matStepperPrevious
+                  type="button"
+                  [disabled]="saving()"
+                >
+                  Nazad
+                </button>
+
+               <button
+                mat-flat-button
+                type="button"
+                (click)="saveRecipe()"
+                [disabled]="
+                  saving() ||
+                  form.invalid ||
+                  !ingredientsValid() ||
+                  ingredientLoading() ||
+                  !!ingredientLoadError() ||
+                  stepsForm.invalid ||
+                  !mediaValid()">
+        {{ saving() ? 'Čuvanje...' : isEditMode ? 'Sačuvaj izmene' : 'Sačuvaj recept' }}
+</button>
+
+              </div>
+
+            </div>
+
+          </form>
+
+        </mat-step>
+
+      </mat-stepper>
+
+    } @else {
+
+      <button mat-button type="button" (click)="cancel()">Nazad</button>
+
+    }
+
+  </article>
+
+</section>

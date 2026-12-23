@@ -1,0 +1,38 @@
+<h2 mat-dialog-title>Prijavi {{ contentName }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content class="report-content">
+    @if (data.contentLabel) {
+      <p class="report-subject">{{ data.contentLabel }}</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Razlog</mat-label>
+      <mat-select formControlName="reason" required>
+        @for (reason of reasons; track reason) {
+          <mat-option [value]="reason">{{ reason }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.reason.hasError('required')) {
+        <mat-error>Razlog prijave je obavezan.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Opis (nije obavezno)</mat-label>
+      <textarea matInput rows="3" formControlName="description"></textarea>
+      @if (form.controls.description.hasError('maxlength')) {
+        <mat-error>Opis može imati najviše {{ descriptionMaxLength }} karaktera.</mat-error>
+      }
+    </mat-form-field>
+
+    @if (error()) {
+      <p class="report-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="cancel()">Otkaži</button>
+    <button mat-flat-button type="submit" [disabled]="sending()">Pošalji prijavu</button>
+  </mat-dialog-actions>
+</form>

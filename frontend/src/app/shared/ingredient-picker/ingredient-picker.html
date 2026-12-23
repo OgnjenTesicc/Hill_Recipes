@@ -1,33 +1,38 @@
-
 <div class="ingredient-picker">
-  <mat-form-field appearance="outline">
-    <mat-label>Search ingredients</mat-label>
+  @if (error()) {
+    <p class="picker-error" role="alert">{{ error() }}</p>
+  } @else {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Izaberite namirnice</mat-label>
 
-    <input
-      matInput
-      [(ngModel)]="searchValue"
-      [matAutocomplete]="auto"
-      placeholder="Type an ingredient..."
-    />
+      <input
+        matInput
+        type="text"
+        placeholder="Naziv namirnice"
+        [formControl]="searchControl"
+        [matAutocomplete]="auto"
+      />
 
-    <mat-autocomplete
-      #auto="matAutocomplete"
-      (optionSelected)="addIngredient($event.option.value)"
-    >
-      @for (ingredient of filteredIngredients; track ingredient) {
-        <mat-option [value]="ingredient">
-          {{ ingredient }}
-        </mat-option>
+      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="addIngredient($event.option.value)">
+        @for (ingredient of filteredIngredients(); track ingredient.id) {
+          <mat-option [value]="ingredient">
+            <span [style.color]="ingredient.textColor">{{ ingredient.name }}</span>
+          </mat-option>
+        } @empty {
+          <mat-option disabled>
+            {{ loading() ? 'Učitavanje...' : 'Nema namirnica sa tim nazivom.' }}
+          </mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+
+    <mat-chip-set aria-label="Izabrane namirnice">
+      @for (ingredient of selectedIngredients(); track ingredient.id) {
+        <mat-chip-row (removed)="removeIngredient(ingredient.id)">
+          {{ ingredient.name }}
+          <button matChipRemove [attr.aria-label]="'Ukloni namirnicu ' + ingredient.name">×</button>
+        </mat-chip-row>
       }
-    </mat-autocomplete>
-  </mat-form-field>
-
-  <mat-chip-set aria-label="Selected ingredients">
-    @for (ingredient of selectedIngredients; track ingredient) {
-      <mat-chip-row (removed)="removeIngredient(ingredient)">
-        {{ ingredient }}
-        <button matChipRemove aria-label="Remove ingredient">×</button>
-      </mat-chip-row>
-    }
-  </mat-chip-set>
+    </mat-chip-set>
+  }
 </div>

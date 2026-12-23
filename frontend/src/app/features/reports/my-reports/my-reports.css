@@ -1,0 +1,141 @@
+.my-reports {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--app-muted);
+}
+
+.status-message {
+  text-align: center;
+  color: var(--app-muted);
+}
+
+.error-message {
+  text-align: center;
+  color: var(--app-error);
+}
+
+.table-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(43, 29, 22, 0.1);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--app-border);
+  text-align: left;
+  font: 800 13px 'Nunito', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--app-muted);
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border);
+  font-weight: 600;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+.content-name {
+  font-weight: 800;
+}
+
+.reason {
+  color: var(--app-muted);
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: 700 13px 'Nunito', system-ui, sans-serif;
+}
+
+.chip-new {
+  background: #fcefd3;
+  color: #6b4400;
+}
+
+.chip-accepted {
+  background: #e6edd6;
+  color: #3f5624;
+}
+
+.chip-rejected {
+  background: #f6d9d6;
+  color: #8a1c14;
+}
+
+.chip-withdrawn {
+  background: #ebddcb;
+  color: #4a382d;
+}
+
+.withdraw-button {
+  height: 36px;
+  padding: 0 18px;
+  border: 2px solid var(--app-primary);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-primary);
+  font: 800 14px 'Nunito', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.withdraw-button:hover:not(:disabled) {
+  background: var(--app-primary);
+  color: #fff;
+}
+
+.withdraw-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.withdraw-button:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}

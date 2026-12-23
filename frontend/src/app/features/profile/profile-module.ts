@@ -6,6 +6,7 @@ import { ProfileRoutingModule } from './profile-routing-module';
 import { SharedModule } from '../../shared/shared-module';
 import { ProfilePage } from './profile-page/profile-page';
 import { EditProfile } from './edit-profile/edit-profile';
+import { RecipeCard } from '../../shared/recipe-card/recipe-card';
 
 @NgModule({
   declarations: [
@@ -16,7 +17,8 @@ import { EditProfile } from './edit-profile/edit-profile';
     CommonModule,
     ProfileRoutingModule,
     SharedModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    RecipeCard
   ],
 })
 export class ProfileModule {}

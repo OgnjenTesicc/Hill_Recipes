@@ -1,0 +1,58 @@
+<section class="notifications">
+  @if (isAdmin) {
+    <h1>Administratorska obaveštenja</h1>
+    <p class="subtitle">Nove prijave i predlozi koje treba obraditi, najnovije prvo.</p>
+  } @else {
+    <h1>Obaveštenja</h1>
+    <p class="subtitle">Sve što se dešavalo oko vašeg naloga, najnovije prvo.</p>
+  }
+
+  <dl class="kinds">
+    @for (kind of kinds; track kind.type) {
+      <div class="kind">
+        <dt><span class="chip">{{ typeLabels[kind.type] }}</span></dt>
+        <dd>{{ kind.description }}</dd>
+      </div>
+    }
+  </dl>
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje obaveštenja...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (notifications().length === 0) {
+    <p class="status-message">Nemate nijedno obaveštenje.</p>
+  } @else {
+    <ul class="notification-list">
+      @for (notification of notifications(); track notification.id) {
+        <li class="notification" [class.unread]="!notification.read">
+          <span class="dot" aria-hidden="true"></span>
+          <div class="body">
+            <div class="meta">
+              <span class="chip">{{ typeLabels[notification.type] }}</span>
+              <span class="date">{{ notification.createdAt | date: 'dd.MM.yyyy. HH:mm' }}</span>
+            </div>
+            @if (target(notification); as link) {
+              <button type="button" class="message message-link" (click)="open(notification, link)">
+                {{ notification.message }}
+              </button>
+            } @else {
+              <p class="message">{{ notification.message }}</p>
+            }
+          </div>
+          <div class="side">
+            <span class="state">{{ notification.read ? 'Pročitano' : 'Nepročitano' }}</span>
+            <button
+              type="button"
+              class="toggle-button"
+              [disabled]="updatingId() === notification.id"
+              (click)="toggleRead(notification)"
+            >
+              {{ notification.read ? 'Označi kao nepročitano' : 'Označi kao pročitano' }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

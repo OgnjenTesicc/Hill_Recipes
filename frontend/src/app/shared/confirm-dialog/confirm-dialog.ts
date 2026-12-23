@@ -1,6 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+
+export interface ConfirmDialogData {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+}
 
 @Component({
   imports: [MatDialogModule, MatButtonModule],
@@ -10,6 +17,7 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 })
 export class ConfirmDialog {
   private dialogRef = inject(MatDialogRef<ConfirmDialog>);
+  readonly data = inject<ConfirmDialogData | null>(MAT_DIALOG_DATA, { optional: true });
 
   confirm(): void {
     this.dialogRef.close(true);

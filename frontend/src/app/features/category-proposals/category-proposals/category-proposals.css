@@ -1,0 +1,217 @@
+.proposals-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+h2 {
+  margin: 8px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--app-muted);
+}
+
+.form-card,
+.table-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(43, 29, 22, 0.1);
+}
+
+.form-card {
+  padding: 32px;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.form-field label {
+  color: var(--app-text);
+  font-weight: 700;
+}
+
+.form-field input,
+.form-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+  outline: none;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 2px rgba(178, 58, 28, 0.12);
+}
+
+.form-field textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.field-error,
+.error-message {
+  margin: 0;
+  color: var(--app-error);
+  font-weight: 600;
+}
+
+.error-message {
+  margin-bottom: 16px;
+}
+
+.status-message {
+  text-align: center;
+  color: var(--app-muted);
+}
+
+.submit-button {
+  height: 44px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--app-primary);
+  color: #fff;
+  font: 800 15px 'Nunito', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.submit-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.submit-button:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--app-border);
+  text-align: left;
+  font: 800 13px 'Nunito', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--app-muted);
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border);
+  font-weight: 600;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+.proposal-name {
+  font-weight: 800;
+}
+
+.element {
+  color: var(--app-muted);
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: 700 13px 'Nunito', system-ui, sans-serif;
+}
+
+.chip-pending {
+  background: #fcefd3;
+  color: #6b4400;
+}
+
+.chip-approved {
+  background: #e6edd6;
+  color: #3f5624;
+}
+
+.chip-rejected {
+  background: #f6d9d6;
+  color: #8a1c14;
+}
+
+@media (max-width: 640px) {
+  .proposals-page {
+    padding: 20px 16px;
+  }
+
+  .form-card {
+    padding: 20px;
+  }
+}
+
+.decision-text span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+#moji-predlozi {
+  scroll-margin-top: 16px;
+}
+
+tr.highlighted td {
+  background: #fbf1e4;
+}
+
+tr.highlighted td:first-child {
+  box-shadow: inset 4px 0 0 var(--app-primary);
+}

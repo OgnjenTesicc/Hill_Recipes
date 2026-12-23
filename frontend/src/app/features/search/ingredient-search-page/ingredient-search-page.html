@@ -1,0 +1,81 @@
+<section class="ingredient-search-page">
+  <h1>Pretraga prema namirnicama</h1>
+  <p class="page-note">Izaberite namirnice koje imate.</p>
+
+  <app-ingredient-picker
+    [selectedIds]="selectedIds()"
+    (selectedIdsChange)="onSelectionChange($event)"
+  />
+
+  <div class="missing-limit">
+    <label for="max-missing">Najviše namirnica koje nedostaju</label>
+    <input
+      id="max-missing"
+      type="number"
+      min="0"
+      step="1"
+      [max]="maxMissingLimit"
+      [formControl]="maxMissingControl"
+    />
+    @if (maxMissingControl.invalid) {
+      <p class="error-message" role="alert">Unesite ceo broj od 0 do {{ maxMissingLimit }}.</p>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else if (selectedIds().length === 0) {
+    <p class="status-message">Još niste izabrali nijednu namirnicu.</p>
+  } @else if (loading()) {
+    <p class="status-message">Pretraga u toku...</p>
+  } @else if (searched()) {
+    @if (ready().length === 0 && incomplete().length === 0) {
+      <p class="status-message">Nema recepata za izabrane namirnice.</p>
+    }
+
+    @if (ready().length > 0) {
+      <section class="ready-recipes" aria-labelledby="ready-title">
+        <h2 id="ready-title">Može odmah</h2>
+        <div class="results-grid">
+          @for (item of ready(); track item.summary.id) {
+            <app-recipe-card [recipe]="item.summary" />
+          }
+        </div>
+      </section>
+    }
+
+    @if (incomplete().length > 0) {
+      <section class="incomplete-recipes" aria-labelledby="incomplete-title">
+        <h2 id="incomplete-title">Nedostaju namirnice</h2>
+        <div class="results-grid">
+          @for (item of incomplete(); track item.summary.id) {
+            <div class="incomplete-recipe">
+              <app-recipe-card [recipe]="item.summary" />
+              <p class="missing-ingredients">
+                <strong>{{ missingText(item.missingIngredients.length) }}:</strong>
+                {{ item.missingIngredients.join(', ') }}
+              </p>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Strane rezultata">
+        <button type="button" class="page-button" [disabled]="page() === 0" (click)="goToPage(page() - 1)">
+          Prethodna
+        </button>
+        <span class="page-info">Strana {{ page() + 1 }} od {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="page-button"
+          [disabled]="page() + 1 >= totalPages()"
+          (click)="goToPage(page() + 1)"
+        >
+          Sledeća
+        </button>
+      </nav>
+    }
+  }
+</section>
