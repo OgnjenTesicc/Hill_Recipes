@@ -1,0 +1,113 @@
+<section class="user-list">
+
+  <a class="back-link" routerLink="/admin">← Nazad na administraciju</a>
+
+  <h1>Korisnici</h1>
+
+  <div class="search-field">
+    <label for="userSearch">Pretraga korisnika</label>
+    <input
+      #searchInput
+      id="userSearch"
+      type="search"
+      placeholder="Korisničko ime, email ili uloga..."
+      (input)="setSearch(searchInput.value)"
+    />
+  </div>
+
+  @if (success()) {
+    <p class="success-message" role="status">{{ success() }}</p>
+  }
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="status-message">Učitavanje korisnika...</p>
+  } @else {
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="ariaSort('username')">
+              <button type="button" (click)="sortBy('username')">
+                Korisničko ime {{ sortIndicator('username') }}
+              </button>
+            </th>
+            <th [attr.aria-sort]="ariaSort('email')">
+              <button type="button" (click)="sortBy('email')">
+                Email {{ sortIndicator('email') }}
+              </button>
+            </th>
+            <th [attr.aria-sort]="ariaSort('role')">
+              <button type="button" (click)="sortBy('role')">
+                Uloga {{ sortIndicator('role') }}
+              </button>
+            </th>
+            <th [attr.aria-sort]="ariaSort('active')">
+              <button type="button" (click)="sortBy('active')">
+                Status {{ sortIndicator('active') }}
+              </button>
+            </th>
+            <th class="actions">Akcije</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of visibleUsers(); track user.id) {
+            <tr>
+              <td class="username">{{ user.username }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <span class="chip" [class.admin-chip]="user.role === 'ADMIN'">
+                  {{ roleLabel(user) }}
+                </span>
+              </td>
+              <td>
+                <span class="chip" [class.inactive-chip]="!user.active">
+                  {{ statusLabel(user) }}
+                </span>
+              </td>
+              <td class="actions">
+                @if (canPromote(user)) {
+                  <button
+                    class="promote-button"
+                    type="button"
+                    [disabled]="busyUserId() !== null"
+                    (click)="promote(user)"
+                  >
+                    {{ busyUserId() === user.id ? 'Obrada...' : 'Dodeli admin ulogu' }}
+                  </button>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="status-message">Nema rezultata.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <span>{{ filteredUsers().length }} korisnika</span>
+      @if (filteredUsers().length > 0) {
+        <div class="page-controls">
+          <button type="button" (click)="previousPage()" [disabled]="pageIndex() === 0">
+            Prethodna
+          </button>
+          <span>Strana {{ pageIndex() + 1 }} od {{ pageCount() }}</span>
+          <button type="button" (click)="nextPage()" [disabled]="pageIndex() + 1 >= pageCount()">
+            Sledeća
+          </button>
+        </div>
+      }
+    </div>
+
+  }
+
+</section>
