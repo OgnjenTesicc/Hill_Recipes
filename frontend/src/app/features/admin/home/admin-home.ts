@@ -21,5 +21,6 @@ export class AdminHome {
     { path: 'ingredients', title: 'Namirnice', description: 'Sve namirnice sa kategorijom, jedinicom i alergenima.' },
     { path: 'reports', title: 'Prijave sadržaja', description: 'Aktivne i obrađene prijave korisnika.' },
     { path: 'category-proposals', title: 'Predlozi kategorija', description: 'Predlozi novih kategorija namirnica koje šalju korisnici.' },
+    { path: 'users', title: 'Korisnici', description: 'Pregled korisnika i dodela administratorske uloge.' },
   ];
 }
