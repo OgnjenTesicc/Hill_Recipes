@@ -43,6 +43,24 @@ describe('ProfileService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('should change the password with a PUT request', () => {
+    let completed = false;
+
+    service.changePassword('OldPassword123', 'NewPassword456')
+      .subscribe({ complete: () => { completed = true; } });
+
+    const request = httpMock.expectOne(`${API_URL}/profile/password`);
+
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      oldPassword: 'OldPassword123',
+      newPassword: 'NewPassword456'
+    });
+
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    expect(completed).toBe(true);
+  });
+
   it('should retrieve the current user profile', () => {
 
     service.getMyProfile().subscribe(profile => {

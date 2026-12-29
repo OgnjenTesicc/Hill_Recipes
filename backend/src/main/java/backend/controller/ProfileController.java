@@ -18,6 +18,8 @@ import backend.dto.ProfileResponse;
 import backend.dto.UpdateProfileRequest;
 import backend.service.ProfileService;
 import jakarta.validation.Valid;
+import backend.dto.ChangePasswordRequest;
+import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -71,5 +73,16 @@ public class ProfileController {
                 .contentType(contentType)
                 .cacheControl(CacheControl.noStore())
                 .body(image);
+    }
+    
+    @PutMapping("/password")
+    public ResponseEntity<Void> changePassword(
+            Principal principal,
+            @Valid @RequestBody ChangePasswordRequest request) {
+
+        profileService.changePassword(
+                principal.getName(), request);
+
+        return ResponseEntity.noContent().build();
     }
 }

@@ -230,6 +230,13 @@ describe('ProfilePage', () => {
       .not.toBeNull();
   });
 
+  it('should show the password change link on the current user profile', () => {
+    const link = fixture.nativeElement.querySelector('.change-password-button');
+
+    expect(link).not.toBeNull();
+    expect(link.getAttribute('href')).toBe('/profile/change-password');
+  });
+
   it('should hide the edit button on another user profile', () => {
 
     routeParams.next(convertToParamMap({
@@ -241,6 +248,9 @@ describe('ProfilePage', () => {
     expect(component.isOwnProfile()).toBe(false);
 
     expect(fixture.nativeElement.querySelector('.edit-profile-button'))
+      .toBeNull();
+
+    expect(fixture.nativeElement.querySelector('.change-password-button'))
       .toBeNull();
 
     expect(profileServiceMock.getProfile)

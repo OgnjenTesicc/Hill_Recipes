@@ -15,6 +15,8 @@ import backend.dto.UpdateProfileRequest;
 import backend.entity.User;
 import backend.repository.UserRepository;
 import backend.repository.RecipeRepository;
+import backend.dto.ChangePasswordRequest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @Service
 public class ProfileService {
@@ -22,6 +24,8 @@ public class ProfileService {
     private final UserRepository userRepository;
     private final ProfileImageService profileImageService;
     private final RecipeRepository recipeRepository;
+    private final BCryptPasswordEncoder passwordEncoder =
+            new BCryptPasswordEncoder();
 
     public ProfileService(
             UserRepository userRepository,
@@ -89,7 +93,7 @@ public class ProfileService {
         return userRepository.findByUsername(username)
                 .filter(User::isActive)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"));
+                        HttpStatus.NOT_FOUND, "Korisnik nije pronađen."));
     }
 
     private ProfileResponse toProfileResponse(User user) {
@@ -123,5 +127,33 @@ public class ProfileService {
         }
 
         return value.trim();
+    }
+    
+    @Transactional
+    public void changePassword(String username,
+            ChangePasswordRequest request) {
+
+        User user = findActiveUser(username);
+
+        if (request.getOldPassword().getBytes(StandardCharsets.UTF_8).length > 72
+                || !passwordEncoder.matches(
+                        request.getOldPassword(), user.getPasswordHash())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Stara lozinka nije ispravna.");
+        }
+
+        if (request.getNewPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Nova lozinka je predugačka.");
+        }
+
+        user.setPasswordHash(
+                passwordEncoder.encode(request.getNewPassword()));
+
+        userRepository.save(user);
     }
 }

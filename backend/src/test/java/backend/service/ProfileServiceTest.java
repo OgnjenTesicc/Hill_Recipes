@@ -22,6 +22,8 @@ import backend.dto.UpdateProfileRequest;
 import backend.entity.User;
 import backend.repository.UserRepository;
 import backend.repository.RecipeRepository;
+import backend.dto.ChangePasswordRequest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 public class ProfileServiceTest {
@@ -100,8 +102,7 @@ public class ProfileServiceTest {
         assertEquals(HttpStatus.NOT_FOUND,
                 exception.getStatusCode());
 
-        assertEquals("User not found", exception.getReason());
-    }
+        assertEquals("Korisnik nije pronađen.", exception.getReason());    }
 
     @Test
     public void getInactiveUserProfile() {
@@ -120,8 +121,7 @@ public class ProfileServiceTest {
         assertEquals(HttpStatus.NOT_FOUND,
                 exception.getStatusCode());
 
-        assertEquals("User not found", exception.getReason());
-    }
+        assertEquals("Korisnik nije pronađen.", exception.getReason());    }
 
     @Test
     public void updateProfileSuccessfully() {
@@ -280,5 +280,95 @@ public class ProfileServiceTest {
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+    
+    @Test
+    public void changePasswordSuccessfully() {
+
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+        User user = new User();
+        user.setUsername("testuser");
+        user.setActive(true);
+        user.setPasswordHash(encoder.encode("OldPassword123"));
+
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setOldPassword("OldPassword123");
+        request.setNewPassword("NewPassword456");
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(user));
+
+        profileService.changePassword("testuser", request);
+
+        assertTrue(encoder.matches(
+                "NewPassword456", user.getPasswordHash()));
+
+        assertFalse(encoder.matches(
+                "OldPassword123", user.getPasswordHash()));
+
+        verify(userRepository).save(user);
+    }
+    
+    @Test
+    public void changePasswordWithIncorrectOldPassword() {
+
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+        User user = new User();
+        user.setUsername("testuser");
+        user.setActive(true);
+
+        String oldHash = encoder.encode("OldPassword123");
+        user.setPasswordHash(oldHash);
+
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setOldPassword("WrongPassword123");
+        request.setNewPassword("NewPassword456");
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(user));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> profileService.changePassword("testuser", request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Stara lozinka nije ispravna.",
+                exception.getReason());
+
+        assertEquals(oldHash, user.getPasswordHash());
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+    
+    @Test
+    public void changePasswordWithTooLongNewPassword() {
+
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+        User user = new User();
+        user.setUsername("testuser");
+        user.setActive(true);
+        user.setPasswordHash(encoder.encode("OldPassword123"));
+
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setOldPassword("OldPassword123");
+        request.setNewPassword("Aa1" + "a".repeat(70));
+
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(user));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> profileService.changePassword("testuser", request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Nova lozinka je predugačka.",
+                exception.getReason());
+
+        verify(userRepository, never()).save(any(User.class));
     }
 }

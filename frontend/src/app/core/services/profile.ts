@@ -41,6 +41,13 @@ export class ProfileService {
     );
   }
 
+  changePassword(oldPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>(
+      `${API_URL}/profile/password`,
+      { oldPassword, newPassword }
+    );
+  }
+
   getProfileImage(username: string): Observable<Blob> {
     return this.http.get(
       `${API_URL}/profile/${encodeURIComponent(username)}/image`,
