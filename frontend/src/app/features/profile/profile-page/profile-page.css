@@ -58,6 +58,12 @@
   margin-bottom: 8px;
 }
 
+.profile-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .profile-header h1 {
   margin: 0;
 }

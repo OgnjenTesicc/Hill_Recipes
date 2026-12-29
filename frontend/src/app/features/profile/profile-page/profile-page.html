@@ -41,12 +41,23 @@
 
           @if (isOwnProfile()) {
 
-            <a
-              class="edit-profile-button"
-              routerLink="/profile/edit"
-            >
-              Izmeni profil
-            </a>
+            <div class="profile-header-actions">
+
+              <a
+                class="edit-profile-button"
+                routerLink="/profile/edit"
+              >
+                Izmeni profil
+              </a>
+
+              <a
+                class="edit-profile-button change-password-button"
+                routerLink="/profile/change-password"
+              >
+                Promeni lozinku
+              </a>
+
+            </div>
 
           }
 
