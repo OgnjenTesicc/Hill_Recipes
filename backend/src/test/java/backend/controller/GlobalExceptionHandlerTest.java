@@ -19,6 +19,5 @@ public class GlobalExceptionHandlerTest {
     ResponseEntity<String> response = handler.handleDataIntegrityViolation(exception);
 
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-    assertEquals("Username or email already exists", response.getBody());
-    }
+    assertEquals("Korisničko ime ili email adresa već postoji", response.getBody());    }
 }
