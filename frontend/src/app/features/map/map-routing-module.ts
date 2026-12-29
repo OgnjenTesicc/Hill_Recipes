@@ -1,7 +1,9 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
-const routes: Routes = [];
+import { MapPage } from './map-page/map-page';
+
+const routes: Routes = [{ path: '', component: MapPage }];
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],

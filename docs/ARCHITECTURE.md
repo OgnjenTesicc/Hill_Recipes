@@ -57,7 +57,7 @@ Images uploaded by users are stored on the server. The database keeps only the p
 
 ## 8. Map and location
 
-The map is shown with Leaflet and OpenStreetMap. Addresses are converted to coordinates (geocoding) with a public service (Nominatim or Mapbox).
+The map is shown with Leaflet and Esri map tiles. Addresses are converted to coordinates (geocoding) with a public service (Nominatim or Mapbox).
 
 ## 9. Repository structure
 
