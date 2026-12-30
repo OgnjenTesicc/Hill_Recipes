@@ -41,18 +41,18 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({ MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class })
     public ResponseEntity<String> handleBadInput(Exception exception) {
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request");
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Neispravan zahtev");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleException(Exception exception) {
-    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An unexpected error occurred");
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Došlo je do neočekivane greške");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<String> handleDataIntegrityViolation(DataIntegrityViolationException exception) {
 
-    return ResponseEntity.status(HttpStatus.CONFLICT).body("Username or email already exists");
+    return ResponseEntity.status(HttpStatus.CONFLICT).body("Korisničko ime ili email adresa već postoji");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -61,6 +61,6 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body("Uploaded file or request exceeds the allowed size");
+                .body("Otpremljeni fajl ili zahtev premašuje dozvoljenu veličinu");
     }
 }
