@@ -34,6 +34,14 @@ export class AuthService {
       .pipe(map(() => undefined));
   }
 
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/reset-password`, { token, newPassword });
+  }
+
   login(data: LoginRequest): Observable<LoginResponse> {
     return this.http
       .post<LoginResponse>(`${API_URL}/auth/login`, data)

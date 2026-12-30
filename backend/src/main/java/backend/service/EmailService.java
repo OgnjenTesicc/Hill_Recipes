@@ -13,6 +13,9 @@ public class EmailService {
     @Value("${app.activation-url}")
     private String activationUrl;
 
+    @Value("${app.password-reset-url}")
+    private String passwordResetUrl;
+
     public EmailService(JavaMailSender mailSender) {
     this.mailSender = mailSender;
     }
@@ -27,5 +30,19 @@ public class EmailService {
     + activationUrl + token);
 
     mailSender.send(message);
+    }
+
+    public void sendPasswordResetEmail(String email, String token) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(email);
+        message.setSubject("Hill Recipes - Resetovanje lozinke");
+        message.setText("Zatražili ste resetovanje lozinke.\n\n"
+                + "Otvorite sledeći link da postavite novu lozinku:\n"
+                + passwordResetUrl + token + "\n\n"
+                + "Link važi jedan sat i može se koristiti samo jednom.\n"
+                + "Ako niste zatražili resetovanje, zanemarite ovu poruku.");
+
+        mailSender.send(message);
     }
 }

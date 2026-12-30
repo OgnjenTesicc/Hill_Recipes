@@ -8,9 +8,11 @@ import { SharedModule } from '../../shared/shared-module';
 import { Activate } from './activate/activate';
 import { Login } from './login/login';
 import { Register } from './register/register';
+import { ForgotPassword } from './forgot-password/forgot-password';
+import { ResetPassword } from './reset-password/reset-password';
 
 @NgModule({
-  declarations: [Login, Register, Activate],
+  declarations: [Login, Register, Activate, ForgotPassword, ResetPassword],
   imports: [
     CommonModule,
     ReactiveFormsModule,
